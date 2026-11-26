@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Demonstration HTTP adapter; delegates all stock work to the input port. */
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class FindInventoryStockUseCaseAdapter {
 
     private final FindInventoryStockUseCase findInventoryStockUseCase;
@@ -23,6 +23,6 @@ public class FindInventoryStockUseCaseAdapter {
     public ResponseEntity<StockView> findStock(
             @PathVariable("warehouseId") String warehouseId,
             @PathVariable("sku") String sku) {
-        return ResponseEntity.of(findInventoryStockUseCase.findStock(sku, warehouseId));
+        return ResponseEntity.of(findInventoryStockUseCase.findStock(Long.valueOf(sku), warehouseId));
     }
 }
