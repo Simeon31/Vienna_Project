@@ -1,10 +1,11 @@
-
 package com.warehouseoptimizer.warehouse_optimization_app.modules.order.infrastructure.persistence;
 
 import com.warehouseoptimizer.warehouse_optimization_app.modules.order.application.ports.out.OrderRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.order.domain.Order;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.order.domain.OrderItem;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.order.domain.OrderStatus;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,6 +19,7 @@ public class OrderRepositoryAdapter implements OrderRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Order> findByStatus(OrderStatus status) {
         return orderJpaRepository.findByStatus(status)
                 .stream()
@@ -26,10 +28,21 @@ public class OrderRepositoryAdapter implements OrderRepository {
     }
 
     private Order toDomain(OrderEntity entity) {
+
+        List<OrderItem> items = entity.getItems()
+                .stream()
+                .map(item -> new OrderItem(
+                        item.getProductId(),
+                        item.getQuantity()
+                ))
+                .toList();
+
         return new Order(
                 entity.getId(),
+                entity.getStoreId(),
                 entity.getStatus(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                items
         );
     }
 }
