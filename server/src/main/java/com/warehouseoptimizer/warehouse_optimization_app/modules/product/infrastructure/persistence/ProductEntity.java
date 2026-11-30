@@ -36,11 +36,14 @@ public class ProductEntity {
     @Column(name = "weight_kg", nullable = false)
     private double weightKg;
 
+    @Column(name = "active", nullable = false)
+    private boolean active;
+
     protected ProductEntity() {
     }
 
     public ProductEntity(String sku, String name, String category,
-                         double lengthCm, double widthCm, double heightCm, double weightKg) {
+                         double lengthCm, double widthCm, double heightCm, double weightKg, boolean active) {
         this.sku = sku;
         this.name = name;
         this.category = category;
@@ -48,6 +51,7 @@ public class ProductEntity {
         this.widthCm = widthCm;
         this.heightCm = heightCm;
         this.weightKg = weightKg;
+        this.active = active;
     }
 
     public Long getId() { return id; }
@@ -59,4 +63,5 @@ public class ProductEntity {
     public double getWidthCm() { return widthCm; }
     public double getHeightCm() { return heightCm; }
     public double getWeightKg() { return weightKg; }
+    public boolean isActive() { return active; }
 }
