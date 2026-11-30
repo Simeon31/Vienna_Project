@@ -10,6 +10,7 @@ import WarehouseDetailPage from './features/warehouses/pages/WarehouseDetailPage
 import OptimizationReviewPage from './features/optimization/pages/OptimizationReviewPage';
 import ProductsPage from './features/products/pages/ProductsPage';
 import AddProductPage from './features/products/pages/AddProductPage';
+import EditProductPage from './features/products/pages/EditProductPage';
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
               <Route path="warehouses/:id/edit" element={<EditWarehousePage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="products/new" element={<AddProductPage />} />
+            <Route path="products/:id/edit" element={<EditProductPage />} />
             <Route path="inventory" element={<StorePage />} />
               <Route path="shipments" element={<ShipmentsPage />} />
               <Route path="optimization" element={<OptimizationReviewPage />} />
