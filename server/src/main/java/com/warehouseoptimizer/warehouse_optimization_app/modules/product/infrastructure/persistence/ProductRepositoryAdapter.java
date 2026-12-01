@@ -48,7 +48,8 @@ public class ProductRepositoryAdapter implements ProductRepository {
                 product.lengthCm(),
                 product.widthCm(),
                 product.heightCm(),
-                product.weightKg());
+                product.weightKg(),
+                product.active());
         if(product.id() != null) {
             entity.setId(product.id());
         }
@@ -64,6 +65,7 @@ public class ProductRepositoryAdapter implements ProductRepository {
                 entity.getLengthCm(),
                 entity.getWidthCm(),
                 entity.getHeightCm(),
-                entity.getWeightKg());
+                entity.getWeightKg(),
+                entity.isActive());
     }
 }

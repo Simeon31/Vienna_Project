@@ -62,6 +62,16 @@ public class ManageProductUseCaseAdapter {
         return ResponseEntity.ok(toResponse(updated));
     }
 
+    @PatchMapping("/{id}/activate")
+    public ResponseEntity<ProductResponse> activateProduct(@PathVariable Long id) {
+        return ResponseEntity.ok(toResponse(manageProductUseCase.activateProduct(id)));
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public ResponseEntity<ProductResponse> deactivateProduct(@PathVariable Long id) {
+        return ResponseEntity.ok(toResponse(manageProductUseCase.deactivateProduct(id)));
+    }
+
     private ProductResponse toResponse(Product product) {
         return new ProductResponse(
                 product.id(),
@@ -72,7 +82,8 @@ public class ManageProductUseCaseAdapter {
                 product.widthCm(),
                 product.heightCm(),
                 product.weightKg(),
-                product.volumeM3());
+                product.volumeM3(),
+                product.active());
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
@@ -124,6 +135,7 @@ public class ManageProductUseCaseAdapter {
             double widthCm,
             double heightCm,
             double weightKg,
-            double volumeM3) {
+            double volumeM3,
+            boolean active) {
     }
 }

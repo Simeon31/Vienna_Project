@@ -24,7 +24,7 @@ public class ManageProductService implements ManageProductUseCase {
         if (repository.findBySku(sku).isPresent()) {
             throw new ProductSkuAlreadyExistsException(sku);
         }
-        Product product = new Product(null, sku, name, category, lengthCm, widthCm, heightCm, weightKg);
+        Product product = new Product(null, sku, name, category, lengthCm, widthCm, heightCm, weightKg, true);
         return repository.save(product);
     }
 
@@ -51,7 +51,24 @@ public class ManageProductService implements ManageProductUseCase {
         });
 
         Product updated = new Product(existing.id(), sku, name, category,
-                lengthCm, widthCm, heightCm, weightKg);
+                lengthCm, widthCm, heightCm, weightKg, existing.active());
+        return repository.save(updated);
+    }
+
+    @Override
+    public Product activateProduct(Long id) {
+        return changeActiveStatus(id, true);
+    }
+
+    @Override
+    public Product deactivateProduct(Long id) {
+        return changeActiveStatus(id, false);
+    }
+
+    private Product changeActiveStatus(Long id, boolean active) {
+        Product existing = getProductById(id);
+        Product updated = new Product(existing.id(), existing.sku(), existing.name(), existing.category(),
+                existing.lengthCm(), existing.widthCm(), existing.heightCm(), existing.weightKg(), active);
         return repository.save(updated);
     }
 }
