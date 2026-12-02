@@ -11,4 +11,6 @@ public interface ManageAccountUseCase {
     Account deactivateAccount(Integer accountId);
     Account assignRole(Integer accountId, Integer roleId);
     List<Account> listAccounts();
+    Account getAccount(Integer accountId);
+    void changePassword(Integer accountId, String rawPassword);
 }
