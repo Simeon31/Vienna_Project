@@ -5,6 +5,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
     { label: 'Dashboard', path: '/' },
+    { label: 'Accounts', path: '/accounts' },
     { label: 'Warehouses', path: '/warehouses' },
     { label: 'Products', path: '/products' },
     { label: 'Shipments', path: '/shipments' },
