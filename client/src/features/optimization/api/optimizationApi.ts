@@ -45,3 +45,15 @@ export async function acceptOptimizationRun(id: string): Promise<OptimizationRun
     sampleRun = { ...sampleRun, status: 'ACCEPTED', decidedAt: new Date().toISOString() };
     return structuredClone(sampleRun);
 }
+
+export async function rejectOptimizationRun(id: string, reason: string): Promise<OptimizationRun> {
+    if (id !== sampleRun.id) {
+        throw new Error(`Optimization run ${id} not found`);
+    }
+    if (sampleRun.status !== 'PENDING') {
+        throw new OptimizationRunNotPendingError(`Optimization run ${id} was already decided`);
+    }
+
+    sampleRun = { ...sampleRun, status: 'REJECTED', decidedAt: new Date().toISOString(), rejectionReason: reason };
+    return structuredClone(sampleRun);
+}
