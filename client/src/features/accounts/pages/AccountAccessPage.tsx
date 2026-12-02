@@ -5,11 +5,13 @@ import PageHeader from '../../../components/ui/PageHeader';
 import ButtonLink from '../../../components/ui/ButtonLink';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
-import AccountSideInfo from '../components/AccountSideInfo';
-import { assignPermissions, assignRole, AccountValidationError } from '../api/accountsApi';
+import SelectField from '../../../components/ui/SelectField';
+import { assignPermissions, assignRole, getPermissions, AccountValidationError } from '../api/accountsApi';
 import { useAccount } from '../hooks';
-import { MANAGER_ROLE_ID, ROLES, STORE_BRANCH_MANAGEMENT, WAREHOUSE_MANAGEMENT, getRoleName } from '../types';
+import { MANAGER_ROLE_ID, ROLES, STORE_BRANCH_MANAGEMENT, WAREHOUSE_MANAGEMENT } from '../types';
 import styles from '../components/AccountForm.module.css';
+
+const ROLE_OPTIONS = ROLES.map((role) => ({ value: String(role.id), label: role.name }));
 
 export default function AccountAccessPage() {
     const { id } = useParams();
@@ -22,11 +24,30 @@ export default function AccountAccessPage() {
     const [accessError, setAccessError] = useState('');
     const [saving, setSaving] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
+    // Start from the current role and access, so saving never removes access by accident
     useEffect(() => {
-        if (account) {
-            setRoleId(String(account.roleId));
-        }
+        if (!account) return;
+        setRoleId(String(account.roleId));
+
+        let ignore = false;
+
+        getPermissions(account.id)
+            .then((names) => {
+                if (ignore) return;
+                setWarehouseAccess(names.includes(WAREHOUSE_MANAGEMENT));
+                setStoreAccess(names.includes(STORE_BRANCH_MANAGEMENT));
+                setPermissionsLoaded(true);
+            })
+            .catch((caught) => {
+                console.error('Loading permissions failed:', caught);
+                if (!ignore) setSubmitError('The current access could not be loaded. Please reload the page.');
+            });
+
+        return () => {
+            ignore = true;
+        };
     }, [account]);
 
     const isManager = Number(roleId) === MANAGER_ROLE_ID;
@@ -96,103 +117,75 @@ export default function AccountAccessPage() {
             {!notFound && !failed && !account && <p className={styles.message}>Loading…</p>}
 
             {account && (
-                <div className={styles.layout}>
-                    <form onSubmit={handleSubmit} noValidate>
-                        <Card
-                            title="Role and Permissions"
-                            subtitle={`${account.username} · ${account.email}`}
-                            footer={
+                <form className={styles.form} onSubmit={handleSubmit} noValidate>
+                    <Card
+                        title="Role and Permissions"
+                        subtitle={`${account.username} · ${account.email}`}
+                        footer={
+                            <>
+                                <span>Fields marked with * are required.</span>
                                 <div className={styles.buttons}>
                                     <Button variant="secondary" onClick={() => navigate('/accounts')} disabled={saving}>
                                         Cancel
                                     </Button>
-                                    <Button type="submit" disabled={saving}>
+                                    <Button type="submit" disabled={saving || !permissionsLoaded}>
                                         {saving ? 'Saving…' : 'Save Access'}
                                     </Button>
                                 </div>
-                            }
-                        >
-                            <div className={styles.fields}>
-                                <div className={styles.field}>
-                                    <label htmlFor="role" className={styles.label}>
-                                        Role *
-                                    </label>
-                                    <select
-                                        id="role"
-                                        className={styles.select}
-                                        value={roleId}
-                                        onChange={(e) => setRoleId(e.target.value)}
-                                    >
-                                        {ROLES.map((role) => (
-                                            <option key={role.id} value={role.id}>
-                                                {role.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
+                            </>
+                        }
+                    >
+                        <div className={styles.fields}>
+                            <SelectField label="Role" required options={ROLE_OPTIONS} value={roleId} onChange={setRoleId} />
 
-                                {isManager && (
-                                    <fieldset className={styles.fieldset}>
-                                        <legend className={styles.label}>Manager Access *</legend>
-                                        <div className={styles.checkboxes}>
-                                            <label className={styles.checkbox}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={warehouseAccess}
-                                                    onChange={(e) => setWarehouseAccess(e.target.checked)}
-                                                />
-                                                <span>
-                                                    <span className={styles.checkboxTitle}>Warehouse Management</span>
-                                                    <span className={styles.checkboxHint}>
-                                                        Manage warehouses, incoming shipments and capacity.
-                                                    </span>
+                            {isManager ? (
+                                <fieldset className={styles.fieldset}>
+                                    <legend className={styles.legend}>Manager Access *</legend>
+                                    <div className={styles.checkboxes}>
+                                        <label className={styles.checkbox}>
+                                            <input
+                                                type="checkbox"
+                                                checked={warehouseAccess}
+                                                onChange={(e) => setWarehouseAccess(e.target.checked)}
+                                            />
+                                            <span>
+                                                <span className={styles.checkboxTitle}>Warehouse Management</span>
+                                                <span className={styles.checkboxHint}>
+                                                    Manage warehouses, incoming shipments and capacity.
                                                 </span>
-                                            </label>
-                                            <label className={styles.checkbox}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={storeAccess}
-                                                    onChange={(e) => setStoreAccess(e.target.checked)}
-                                                />
-                                                <span>
-                                                    <span className={styles.checkboxTitle}>Store / Branch Management</span>
-                                                    <span className={styles.checkboxHint}>
-                                                        Manage store and branch orders.
-                                                    </span>
-                                                </span>
-                                            </label>
-                                        </div>
-                                        {accessError && <p className={styles.error}>{accessError}</p>}
-                                    </fieldset>
-                                )}
+                                            </span>
+                                        </label>
+                                        <label className={styles.checkbox}>
+                                            <input
+                                                type="checkbox"
+                                                checked={storeAccess}
+                                                onChange={(e) => setStoreAccess(e.target.checked)}
+                                            />
+                                            <span>
+                                                <span className={styles.checkboxTitle}>Store / Branch Management</span>
+                                                <span className={styles.checkboxHint}>Manage store and branch orders.</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    {accessError && <p className={styles.error}>{accessError}</p>}
+                                </fieldset>
+                            ) : (
+                                <p className={styles.guidance}>Warehouse and store access can only be given to managers.</p>
+                            )}
 
-                                {!isManager && (
-                                    <p className={styles.guidance}>
-                                        Warehouse and store access can only be given to managers.
-                                    </p>
-                                )}
+                            <p className={styles.guidance}>
+                                Saving replaces the current manager access with the selected options. Changing the role
+                                away from Manager removes this access.
+                            </p>
 
-                                {submitError && (
-                                    <p className={styles.submitError} role="alert">
-                                        {submitError}
-                                    </p>
-                                )}
-                            </div>
-                        </Card>
-                    </form>
-
-                    <div className={styles.side}>
-                        <AccountSideInfo
-                            details={[
-                                { label: 'Account', value: account.username },
-                                { label: 'Current Role', value: getRoleName(account.roleId) },
-                                { label: 'Status', value: account.active ? 'Active' : 'Inactive' },
-                                { label: 'Access', value: 'Role + permissions' },
-                            ]}
-                            guidance="Saving replaces the current manager access with the selected options. A manager needs warehouse access, store / branch access or both."
-                        />
-                    </div>
-                </div>
+                            {submitError && (
+                                <p className={styles.submitError} role="alert">
+                                    {submitError}
+                                </p>
+                            )}
+                        </div>
+                    </Card>
+                </form>
             )}
         </>
     );

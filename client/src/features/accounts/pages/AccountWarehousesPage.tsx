@@ -6,7 +6,6 @@ import ButtonLink from '../../../components/ui/ButtonLink';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 import Badge from '../../../components/ui/Badge';
-import AccountSideInfo from '../components/AccountSideInfo';
 import { assignWarehouses, getAssignedWarehouses, AccountValidationError } from '../api/accountsApi';
 import { getWarehouses } from '../../warehouses/api/warehousesApi';
 import type { Warehouse } from '../../warehouses/types';
@@ -49,11 +48,9 @@ export default function AccountWarehousesPage() {
     const canBeAssigned = account ? account.roleId === EMPLOYEE_ROLE_ID || account.roleId === MANAGER_ROLE_ID : false;
 
     const toggle = (warehouseId: number) => {
-        if (selectedIds.includes(warehouseId)) {
-            setSelectedIds(selectedIds.filter((x) => x !== warehouseId));
-        } else {
-            setSelectedIds([...selectedIds, warehouseId]);
-        }
+        setSelectedIds((current) =>
+            current.includes(warehouseId) ? current.filter((x) => x !== warehouseId) : [...current, warehouseId],
+        );
     };
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -83,7 +80,7 @@ export default function AccountWarehousesPage() {
             <Breadcrumb items={[{ label: 'Accounts', to: '/accounts' }, { label: 'Assign Warehouses' }]} />
             <PageHeader
                 title="Assign Warehouses"
-                subtitle="Assign employees or managers to warehouses so they work with the correct warehouse."
+                subtitle="Assign employees or managers to the warehouses they work in."
                 actions={
                     <ButtonLink to="/accounts">
                         <span aria-hidden="true">←</span> Back to Accounts
@@ -106,12 +103,15 @@ export default function AccountWarehousesPage() {
             {!notFound && !failed && !account && <p className={styles.message}>Loading…</p>}
 
             {account && (
-                <div className={styles.layout}>
-                    <form onSubmit={handleSubmit} noValidate>
-                        <Card
-                            title="Warehouses"
-                            subtitle={`${account.username} · ${getRoleName(account.roleId)}`}
-                            footer={
+                <form className={styles.form} onSubmit={handleSubmit} noValidate>
+                    <Card
+                        title="Warehouses"
+                        subtitle={`${account.username} · ${getRoleName(account.roleId)}`}
+                        footer={
+                            <>
+                                <span>
+                                    {selectedIds.length} {selectedIds.length === 1 ? 'warehouse' : 'warehouses'} selected
+                                </span>
                                 <div className={styles.buttons}>
                                     <Button variant="secondary" onClick={() => navigate('/accounts')} disabled={saving}>
                                         Cancel
@@ -120,28 +120,29 @@ export default function AccountWarehousesPage() {
                                         {saving ? 'Saving…' : 'Save Warehouses'}
                                     </Button>
                                 </div>
-                            }
-                        >
-                            <div className={styles.fields}>
-                                {!canBeAssigned && (
-                                    <p className={styles.guidance}>
-                                        Only employees and managers can be assigned to warehouses.
-                                    </p>
-                                )}
+                            </>
+                        }
+                    >
+                        <div className={styles.fields}>
+                            {!canBeAssigned && (
+                                <p className={styles.guidance}>Only employees and managers can be assigned to warehouses.</p>
+                            )}
 
-                                {canBeAssigned && loadError && (
-                                    <p className={styles.submitError} role="alert">
-                                        {loadError}
-                                    </p>
-                                )}
+                            {canBeAssigned && loadError && (
+                                <p className={styles.submitError} role="alert">
+                                    {loadError}
+                                </p>
+                            )}
 
-                                {canBeAssigned && !loadError && !warehouses && <p className={styles.message}>Loading…</p>}
+                            {canBeAssigned && !loadError && !warehouses && <p className={styles.message}>Loading…</p>}
 
-                                {canBeAssigned && warehouses && warehouses.length === 0 && (
-                                    <p className={styles.message}>There are no warehouses yet.</p>
-                                )}
+                            {canBeAssigned && warehouses && warehouses.length === 0 && (
+                                <p className={styles.message}>There are no warehouses yet.</p>
+                            )}
 
-                                {canBeAssigned && warehouses && warehouses.length > 0 && (
+                            {canBeAssigned && warehouses && warehouses.length > 0 && (
+                                <fieldset className={styles.fieldset}>
+                                    <legend className={styles.legend}>Warehouses this person works in</legend>
                                     <div className={styles.checkboxes}>
                                         {warehouses.map((warehouse) => (
                                             <label key={warehouse.id} className={styles.checkbox}>
@@ -160,29 +161,22 @@ export default function AccountWarehousesPage() {
                                             </label>
                                         ))}
                                     </div>
-                                )}
+                                </fieldset>
+                            )}
 
-                                {submitError && (
-                                    <p className={styles.submitError} role="alert">
-                                        {submitError}
-                                    </p>
-                                )}
-                            </div>
-                        </Card>
-                    </form>
+                            <p className={styles.guidance}>
+                                Saving replaces the current assignment. If nothing is selected, the person is removed from all
+                                warehouses.
+                            </p>
 
-                    <div className={styles.side}>
-                        <AccountSideInfo
-                            details={[
-                                { label: 'Account', value: account.username },
-                                { label: 'Role', value: getRoleName(account.roleId) },
-                                { label: 'Selected', value: `${selectedIds.length} warehouses` },
-                                { label: 'Access', value: 'Role + location' },
-                            ]}
-                            guidance="Select every warehouse this person works in. Saving replaces the current assignment. If nothing is selected, the person is removed from all warehouses."
-                        />
-                    </div>
-                </div>
+                            {submitError && (
+                                <p className={styles.submitError} role="alert">
+                                    {submitError}
+                                </p>
+                            )}
+                        </div>
+                    </Card>
+                </form>
             )}
         </>
     );

@@ -3,12 +3,12 @@ import Breadcrumb from '../../../components/ui/Breadcrumb';
 import PageHeader from '../../../components/ui/PageHeader';
 import ButtonLink from '../../../components/ui/ButtonLink';
 import AccountForm from '../components/AccountForm';
-import AccountSideInfo from '../components/AccountSideInfo';
 import { updateAccount } from '../api/accountsApi';
 import { useAccount } from '../hooks';
 import { getRoleName } from '../types';
 import type { AccountFormValues } from '../types';
 import styles from '../components/AccountForm.module.css';
+import ChangePasswordCard from '../components/ChangePasswordCard';
 
 export default function EditAccountPage() {
     const { id } = useParams();
@@ -28,7 +28,7 @@ export default function EditAccountPage() {
             <Breadcrumb items={[{ label: 'Accounts', to: '/accounts' }, { label: 'Edit Account' }]} />
             <PageHeader
                 title="Edit Account"
-                subtitle="Update the username and email of an account."
+                subtitle="Update the username, email or password of an account."
                 actions={
                     <ButtonLink to="/accounts">
                         <span aria-hidden="true">←</span> Back to Accounts
@@ -51,24 +51,28 @@ export default function EditAccountPage() {
             {!notFound && !failed && !account && <p className={styles.message}>Loading…</p>}
 
             {account && (
-                <AccountForm
-                    key={account.id}
-                    initialValues={{ username: account.username, email: account.email, password: '', roleId: String(account.roleId) }}
-                    isNew={false}
-                    submitLabel="Save Changes"
-                    side={
-                        <AccountSideInfo
-                            details={[
-                                { label: 'Account ID', value: account.id },
-                                { label: 'Role', value: getRoleName(account.roleId) },
-                                { label: 'Status', value: account.active ? 'Active' : 'Inactive' },
-                            ]}
-                            guidance="Role and access are changed on the Role & Access page. Activation and deactivation are managed from the Accounts overview."
-                        />
-                    }
-                    onSubmit={handleUpdate}
-                    onCancel={() => navigate('/accounts')}
-                />
+                <>
+                    <AccountForm
+                        key={account.id}
+                        initialValues={{
+                            username: account.username,
+                            email: account.email,
+                            password: '',
+                            roleId: String(account.roleId),
+                        }}
+                        isNew={false}
+                        submitLabel="Save Changes"
+                        status={{
+                            title: 'Current Role and Status',
+                            label: `${getRoleName(account.roleId)} · ${account.active ? 'Active' : 'Inactive'}`,
+                            hint: 'Read-only',
+                            note: 'Role and access are changed on the Role & Access page, activation in the Accounts overview.',
+                        }}
+                        onSubmit={handleUpdate}
+                        onCancel={() => navigate('/accounts')}
+                    />
+                    <ChangePasswordCard accountId={account.id} username={account.username} />
+                </>
             )}
         </>
     );

@@ -17,6 +17,7 @@ export const ROLES: Role[] = [
     { id: 3, name: 'Employee' },
 ];
 
+export const ADMIN_ROLE_ID = 1;
 export const MANAGER_ROLE_ID = 2;
 export const EMPLOYEE_ROLE_ID = 3;
 

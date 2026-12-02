@@ -8,14 +8,23 @@ import SearchInput from '../../../components/ui/SearchInput';
 import AccountTable from '../components/AccountTable';
 import AccountStatusDialog from '../components/AccountStatusDialog';
 import { activateAccount, deactivateAccount, getAccounts, AccountNotFoundError } from '../api/accountsApi';
-import { EMPLOYEE_ROLE_ID, MANAGER_ROLE_ID } from '../types';
+import { EMPLOYEE_ROLE_ID, MANAGER_ROLE_ID, ROLES } from '../types';
+import SelectField from '../../../components/ui/SelectField';
 import type { Account } from '../types';
 import styles from './AccountsPage.module.css';
+
+const ALL_ROLES = '';
+
+const ROLE_FILTER_OPTIONS = [
+    { value: ALL_ROLES, label: 'All roles' },
+    ...ROLES.map((role) => ({ value: String(role.id), label: role.name })),
+];
 
 export default function AccountsPage() {
     const [accounts, setAccounts] = useState<Account[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
+    const [roleFilter, setRoleFilter] = useState(ALL_ROLES);
     const location = useLocation();
     const [notice, setNotice] = useState<string | null>(
         (location.state as { notice?: string } | null)?.notice ?? null,
@@ -47,10 +56,12 @@ export default function AccountsPage() {
     const managers = accounts?.filter((a) => a.roleId === MANAGER_ROLE_ID).length ?? 0;
     const employees = accounts?.filter((a) => a.roleId === EMPLOYEE_ROLE_ID).length ?? 0;
 
+    const query = search.trim().toLowerCase();
+    const filtering = query !== '' || roleFilter !== ALL_ROLES;
     const filtered = (accounts ?? []).filter(
         (a) =>
-            a.username.toLowerCase().includes(search.toLowerCase()) ||
-            a.email.toLowerCase().includes(search.toLowerCase()),
+            (roleFilter === ALL_ROLES || a.roleId === Number(roleFilter)) &&
+            (a.username.toLowerCase().includes(query) || a.email.toLowerCase().includes(query)),
     );
 
     const openStatusChange = (account: Account) => {
@@ -114,6 +125,17 @@ export default function AccountsPage() {
                 <StatCard label="Managers" value={accounts ? managers : '—'} hint="Warehouse or store access" />
                 <StatCard label="Employees" value={accounts ? employees : '—'} hint="Assigned to warehouses" />
             </section>
+            <section className={styles.filters} aria-label="Filter accounts">
+                <div className={styles.search}>
+                    <SearchInput
+                        label="Search accounts"
+                        placeholder="Search by name or email"
+                        value={search}
+                        onChange={setSearch}
+                    />
+                </div>
+                <SelectField label="Role" options={ROLE_FILTER_OPTIONS} value={roleFilter} onChange={setRoleFilter} />
+            </section>
 
             {notice && (
                 <p className={styles.notice} role="status">
@@ -123,19 +145,21 @@ export default function AccountsPage() {
 
             <Card
                 title="Accounts"
-                subtitle={accounts ? `${total} accounts` : 'All accounts in the system'}
-                actions={
-                    <SearchInput
-                        label="Search accounts"
-                        placeholder="Search by name or email"
-                        value={search}
-                        onChange={setSearch}
-                    />
+                subtitle={
+                    accounts
+                        ? filtering
+                            ? `${filtered.length} of ${total} accounts`
+                            : `${total} accounts`
+                        : 'All accounts in the system'
                 }
             >
                 {!error && !accounts && <p className={styles.message}>Loading…</p>}
 
-                {accounts && filtered.length === 0 && <p className={styles.message}>No accounts found.</p>}
+                {accounts && filtered.length === 0 && (
+                    <p className={styles.message}>
+                        {filtering ? 'No accounts match your search or filters.' : 'No accounts yet. Add the first one.'}
+                    </p>
+                )}
 
                 {accounts && filtered.length > 0 && (
                     <AccountTable accounts={filtered} onToggleActive={openStatusChange} />

@@ -1,22 +1,37 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 import TextField from '../../../components/ui/TextField';
-import { AccountValidationError, AccountNotFoundError } from '../api/accountsApi';
+import SelectField from '../../../components/ui/SelectField';
+import { AccountNotFoundError, AccountValidationError } from '../api/accountsApi';
 import { ROLES } from '../types';
 import type { AccountFormValues } from '../types';
 import styles from './AccountForm.module.css';
 
 type FormErrors = Partial<Record<keyof AccountFormValues, string>>;
 
+interface AccountStatusInfo {
+    title: string;
+    label: string;
+    hint: string;
+    note: string;
+}
+
 interface AccountFormProps {
     initialValues: AccountFormValues;
+    /** New accounts also need a password and a role. */
     isNew: boolean;
     submitLabel: string;
-    side: ReactNode;
+    /** Read-only status box under the fields. */
+    status: AccountStatusInfo;
     onSubmit: (values: AccountFormValues) => Promise<void>;
     onCancel: () => void;
 }
+
+const ROLE_OPTIONS = [
+    { value: '', label: 'Select a role' },
+    ...ROLES.map((role) => ({ value: String(role.id), label: role.name })),
+];
 
 function validate(values: AccountFormValues, isNew: boolean): FormErrors {
     const errors: FormErrors = {};
@@ -41,15 +56,20 @@ function validate(values: AccountFormValues, isNew: boolean): FormErrors {
     return errors;
 }
 
-export default function AccountForm({ initialValues, isNew, submitLabel, side, onSubmit, onCancel }: AccountFormProps) {
+export default function AccountForm({ initialValues, isNew, submitLabel, status, onSubmit, onCancel }: AccountFormProps) {
     const [values, setValues] = useState(initialValues);
     const [errors, setErrors] = useState<FormErrors>({});
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
-    const update = (field: keyof AccountFormValues) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setValues({ ...values, [field]: event.target.value });
+    const setField = (field: keyof AccountFormValues, value: string) => {
+        setValues((current) => ({ ...current, [field]: value }));
+        // The user is fixing this field, so its old error no longer applies
+        setErrors((current) => ({ ...current, [field]: undefined }));
     };
+
+    const update = (field: keyof AccountFormValues) => (event: ChangeEvent<HTMLInputElement>) =>
+        setField(field, event.target.value);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -78,12 +98,12 @@ export default function AccountForm({ initialValues, isNew, submitLabel, side, o
     };
 
     return (
-        <div className={styles.layout}>
-            <form onSubmit={handleSubmit} noValidate>
-                <Card
-                    title="Information"
-                    subtitle="Required fields are marked with an asterisk (*)"
-                    footer={
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            <Card
+                title="Account Information"
+                footer={
+                    <>
+                        <span>Fields marked with * are required.</span>
                         <div className={styles.buttons}>
                             <Button variant="secondary" onClick={onCancel} disabled={submitting}>
                                 Cancel
@@ -92,72 +112,67 @@ export default function AccountForm({ initialValues, isNew, submitLabel, side, o
                                 {submitting ? 'Saving…' : submitLabel}
                             </Button>
                         </div>
-                    }
-                >
-                    <div className={styles.fields}>
-                        <div className={styles.row}>
+                    </>
+                }
+            >
+                <div className={styles.fields}>
+                    <TextField
+                        label="Username"
+                        required
+                        value={values.username}
+                        onChange={update('username')}
+                        error={errors.username}
+                        placeholder="e.g. anna.berger"
+                    />
+                    <TextField
+                        label="Email"
+                        required
+                        type="email"
+                        value={values.email}
+                        onChange={update('email')}
+                        error={errors.email}
+                        placeholder="name@company.com"
+                    />
+
+                    {isNew && (
+                        <>
                             <TextField
-                                label="Username"
+                                label="Password"
                                 required
-                                value={values.username}
-                                onChange={update('username')}
-                                error={errors.username}
-                                placeholder="e.g. anna.berger"
+                                type="password"
+                                autoComplete="new-password"
+                                value={values.password}
+                                onChange={update('password')}
+                                error={errors.password}
+                                hint="At least 8 characters."
                             />
-                            <TextField
-                                label="Email"
+                            <SelectField
+                                label="Role"
                                 required
-                                type="email"
-                                value={values.email}
-                                onChange={update('email')}
-                                error={errors.email}
-                                placeholder="name@company.com"
+                                options={ROLE_OPTIONS}
+                                value={values.roleId}
+                                onChange={(value) => setField('roleId', value)}
+                                error={errors.roleId}
                             />
+                        </>
+                    )}
+
+                    <div>
+                        <p className={styles.statusTitle}>{status.title}</p>
+                        <div className={styles.statusBox}>
+                            <span className={styles.statusValue}>{status.label}</span>
+                            <span className={styles.statusHint}>{status.hint}</span>
                         </div>
-
-                        {isNew && (
-                            <div className={styles.row}>
-                                <TextField
-                                    label="Password"
-                                    required
-                                    type="password"
-                                    value={values.password}
-                                    onChange={update('password')}
-                                    error={errors.password}
-                                    hint="At least 8 characters."
-                                />
-                                <div className={styles.field}>
-                                    <label htmlFor="role" className={styles.label}>
-                                        Role *
-                                    </label>
-                                    <select
-                                        id="role"
-                                        className={errors.roleId ? `${styles.select} ${styles.invalid}` : styles.select}
-                                        value={values.roleId}
-                                        onChange={update('roleId')}
-                                    >
-                                        <option value="">Select a role</option>
-                                        {ROLES.map((role) => (
-                                            <option key={role.id} value={role.id}>
-                                                {role.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {errors.roleId && <p className={styles.error}>{errors.roleId}</p>}
-                                </div>
-                            </div>
-                        )}
-
-                        {submitError && (
-                            <p className={styles.submitError} role="alert">
-                                {submitError}
-                            </p>
-                        )}
+                        <p className={styles.statusNote}>{status.note}</p>
                     </div>
-                </Card>
-            </form>
 
-            <div className={styles.side}>{side}</div>
-        </div>
+                    {submitError && (
+                        <p className={styles.submitError} role="alert">
+                            {submitError}
+                        </p>
+                    )}
+                </div>
+            </Card>
+        </form>
     );
 }

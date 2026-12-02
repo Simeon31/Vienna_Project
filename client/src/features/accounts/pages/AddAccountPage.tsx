@@ -3,7 +3,6 @@ import Breadcrumb from '../../../components/ui/Breadcrumb';
 import PageHeader from '../../../components/ui/PageHeader';
 import ButtonLink from '../../../components/ui/ButtonLink';
 import AccountForm from '../components/AccountForm';
-import AccountSideInfo from '../components/AccountSideInfo';
 import { createAccount } from '../api/accountsApi';
 import type { AccountFormValues } from '../types';
 
@@ -43,17 +42,12 @@ export default function AddAccountPage() {
                 initialValues={EMPTY_VALUES}
                 isNew
                 submitLabel="Create Account"
-                side={
-                    <AccountSideInfo
-                        details={[
-                            { label: 'Workspace', value: 'Admin' },
-                            { label: 'Feature', value: 'Account Management' },
-                            { label: 'Initial Status', value: 'Active' },
-                            { label: 'Access', value: 'Role based' },
-                        ]}
-                        guidance="New accounts are active right away. Managers get their warehouse or store access and employees their warehouses after the account is created."
-                    />
-                }
+                status={{
+                    title: 'Account Status',
+                    label: 'Active',
+                    hint: 'Set automatically',
+                    note: 'New accounts are active right away. Manager access and warehouses are set after the account is created.',
+                }}
                 onSubmit={handleCreate}
                 onCancel={() => navigate('/accounts')}
             />

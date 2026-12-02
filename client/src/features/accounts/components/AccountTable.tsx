@@ -2,7 +2,7 @@ import Table from '../../../components/ui/Table';
 import Badge from '../../../components/ui/Badge';
 import Button from '../../../components/ui/Button';
 import ButtonLink from '../../../components/ui/ButtonLink';
-import { getRoleName } from '../types';
+import { ADMIN_ROLE_ID, getRoleName } from '../types';
 import type { Account } from '../types';
 import styles from './AccountTable.module.css';
 
@@ -45,7 +45,7 @@ export default function AccountTable({ accounts, onToggleActive }: AccountTableP
                             <ButtonLink to={`/accounts/${account.id}/access`} variant="text">
                                 Role & Access
                             </ButtonLink>
-                            {account.roleId !== 1 && (
+                            {account.roleId !== ADMIN_ROLE_ID && (
                                 <ButtonLink to={`/accounts/${account.id}/warehouses`} variant="text">
                                     Warehouses
                                 </ButtonLink>

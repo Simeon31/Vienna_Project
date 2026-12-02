@@ -4,7 +4,7 @@ export class AccountNotFoundError extends Error {}
 
 export class AccountValidationError extends Error {}
 
-const BASE_URL = '/admin/accounts';
+const BASE_URL = '/api/admin/accounts';
 
 export async function getAccounts(): Promise<Account[]> {
     const response = await fetch(BASE_URL);
@@ -17,14 +17,10 @@ export async function getAccounts(): Promise<Account[]> {
 }
 
 export async function getAccount(id: number): Promise<Account> {
-    const accounts = await getAccounts();
-    const account = accounts.find((a) => a.id === id);
+    const response = await fetch(`${BASE_URL}/${id}`);
 
-    if (!account) {
-        throw new AccountNotFoundError(`Account ${id} not found`);
-    }
-
-    return account;
+    await checkResponse(response, 'load account');
+    return response.json();
 }
 
 export async function createAccount(input: CreateAccountInput): Promise<Account> {
@@ -47,6 +43,16 @@ export async function updateAccount(id: number, input: EditAccountInput): Promis
 
     await checkResponse(response, 'update account');
     return response.json();
+}
+
+export async function changePassword(id: number, password: string): Promise<void> {
+    const response = await fetch(`${BASE_URL}/${id}/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+    });
+
+    await checkResponse(response, 'change password');
 }
 
 export async function activateAccount(id: number): Promise<Account> {
@@ -82,6 +88,13 @@ export async function assignPermissions(id: number, permissions: string[]): Prom
     });
 
     await checkResponse(response, 'assign permissions');
+}
+
+export async function getPermissions(id: number): Promise<string[]> {
+    const response = await fetch(`${BASE_URL}/${id}/permissions`);
+
+    await checkResponse(response, 'load permissions');
+    return response.json();
 }
 
 export async function getAssignedWarehouses(id: number): Promise<number[]> {
