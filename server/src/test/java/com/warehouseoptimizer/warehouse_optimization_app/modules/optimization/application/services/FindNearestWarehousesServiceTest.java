@@ -6,6 +6,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.ap
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.application.ports.out.WarehouseRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.Warehouse;
 import org.junit.jupiter.api.Test;
+import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
 
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +49,11 @@ class FindNearestWarehousesServiceTest {
             return warehouses.stream().filter(warehouse -> warehouse.id().equals(id)).findFirst();
         }
         @Override public Optional<Warehouse> findByIdForUpdate(Long id) { return findById(id); }
+        @Override public PageResult<Warehouse> search(String search, Boolean active, int page, int size) {
+            throw new UnsupportedOperationException("Not needed in this test");
+        }
+        @Override public long count() { return warehouses.size(); }
+        @Override public long countActive() { return warehouses.stream().filter(Warehouse::active).count(); }
     }
 
     private record InMemoryStoreRepository(Store store) implements StoreRepository {

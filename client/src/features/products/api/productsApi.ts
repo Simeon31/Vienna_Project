@@ -1,4 +1,5 @@
-import type { Product, ProductInput } from '../types';
+import type { Page } from '../../../types/page';
+import type { Product, ProductInput, ProductStats } from '../types';
 
 /** Thrown when the backend answers 404 for a product id. */
 export class ProductNotFoundError extends Error {}
@@ -14,6 +15,58 @@ export async function getProducts(): Promise<Product[]> {
 
     if (!response.ok) {
         throw new Error(`Failed to load products (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export interface ProductSearchParams {
+    search: string;
+    /** true = only active, false = only inactive, undefined = all. */
+    active?: boolean;
+    /** Exact category, or undefined for all categories. */
+    category?: string;
+    page: number;
+    size: number;
+}
+
+export async function searchProducts(params: ProductSearchParams): Promise<Page<Product>> {
+    const query = new URLSearchParams({
+        search: params.search,
+        page: String(params.page),
+        size: String(params.size),
+    });
+    if (params.active !== undefined) {
+        query.set('active', String(params.active));
+    }
+    if (params.category !== undefined) {
+        query.set('category', params.category);
+    }
+
+    const response = await fetch(`/api/products/search?${query}`);
+
+    if (!response.ok) {
+        throw new Error(`Failed to search products (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export async function getProductStats(): Promise<ProductStats> {
+    const response = await fetch('/api/products/stats');
+
+    if (!response.ok) {
+        throw new Error(`Failed to load product figures (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export async function getCategories(): Promise<string[]> {
+    const response = await fetch('/api/products/categories');
+
+    if (!response.ok) {
+        throw new Error(`Failed to load categories (${response.status})`);
     }
 
     return response.json();

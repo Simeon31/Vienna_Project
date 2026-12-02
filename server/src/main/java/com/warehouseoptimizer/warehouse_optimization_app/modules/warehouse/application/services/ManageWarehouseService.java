@@ -8,6 +8,8 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domai
 import com.warehouseoptimizer.warehouse_optimization_app.modules.shipment.application.ports.out.ShipmentRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.WarehouseStats;
+import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
 
 import java.util.List;
 
@@ -16,6 +18,7 @@ public class ManageWarehouseService implements ManageWarehouseUseCase {
 
     private final WarehouseRepository repository;
     private final ShipmentRepository shipmentRepository;
+    private static final int MAX_PAGE_SIZE = 100;
 
     public ManageWarehouseService(WarehouseRepository repository, ShipmentRepository shipmentRepository) {
         this.repository = repository;
@@ -86,5 +89,22 @@ public class ManageWarehouseService implements ManageWarehouseUseCase {
                 existing.active());
 
         return repository.save(updated);
+    }
+
+    @Override
+    public PageResult<Warehouse> searchWarehouses(String search, Boolean active, int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must not be negative");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("Page size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        String normalizedSearch = search == null ? "" : search.trim();
+        return repository.search(normalizedSearch, active, page, size);
+    }
+
+    @Override
+    public WarehouseStats getWarehouseStats() {
+        return new WarehouseStats(repository.count(), repository.countActive());
     }
 }
