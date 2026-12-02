@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AccountNotFoundError, getAccount } from './api/accountsApi';
-import type { Account } from './types';
+import { AccountNotFoundError, getAccount } from '../api/accountsApi';
+import type { Account } from '../types';
 
+/** Loads one account by the id from the URL. Handles invalid ids, 404 and other errors. */
 export function useAccount(idParam: string | undefined) {
     const accountId = Number(idParam);
     const invalidId = !Number.isInteger(accountId) || accountId <= 0;

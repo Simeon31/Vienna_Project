@@ -4,7 +4,7 @@ import PageHeader from '../../../components/ui/PageHeader';
 import ButtonLink from '../../../components/ui/ButtonLink';
 import AccountForm from '../components/AccountForm';
 import { updateAccount } from '../api/accountsApi';
-import { useAccount } from '../hooks';
+import { useAccount } from '../hooks/useAccount';
 import { getRoleName } from '../types';
 import type { AccountFormValues } from '../types';
 import styles from '../components/AccountForm.module.css';

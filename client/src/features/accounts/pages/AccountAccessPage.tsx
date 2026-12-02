@@ -7,7 +7,7 @@ import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 import SelectField from '../../../components/ui/SelectField';
 import { assignPermissions, assignRole, getPermissions, AccountValidationError } from '../api/accountsApi';
-import { useAccount } from '../hooks';
+import { useAccount } from '../hooks/useAccount';
 import { MANAGER_ROLE_ID, ROLES, STORE_BRANCH_MANAGEMENT, WAREHOUSE_MANAGEMENT } from '../types';
 import styles from '../components/AccountForm.module.css';
 

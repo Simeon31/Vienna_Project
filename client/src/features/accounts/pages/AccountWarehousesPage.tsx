@@ -9,7 +9,7 @@ import Badge from '../../../components/ui/Badge';
 import { assignWarehouses, getAssignedWarehouses, AccountValidationError } from '../api/accountsApi';
 import { getWarehouses } from '../../warehouses/api/warehousesApi';
 import type { Warehouse } from '../../warehouses/types';
-import { useAccount } from '../hooks';
+import { useAccount } from '../hooks/useAccount';
 import { EMPLOYEE_ROLE_ID, MANAGER_ROLE_ID, getRoleName } from '../types';
 import styles from '../components/AccountForm.module.css';
 
