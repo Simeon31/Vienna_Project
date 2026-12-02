@@ -18,7 +18,9 @@ export default function AccountAccessPage() {
     const { accountId, account, notFound, failed } = useAccount(id);
     const navigate = useNavigate();
 
-    const [roleId, setRoleId] = useState('');
+    // null = nothing chosen yet, so the account's current role is shown
+    const [chosenRoleId, setRoleId] = useState<string | null>(null);
+    const roleId = chosenRoleId ?? (account ? String(account.roleId) : '');
     const [warehouseAccess, setWarehouseAccess] = useState(false);
     const [storeAccess, setStoreAccess] = useState(false);
     const [accessError, setAccessError] = useState('');
@@ -29,7 +31,6 @@ export default function AccountAccessPage() {
     // Start from the current role and access, so saving never removes access by accident
     useEffect(() => {
         if (!account) return;
-        setRoleId(String(account.roleId));
 
         let ignore = false;
 
