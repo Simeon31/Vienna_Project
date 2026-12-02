@@ -10,9 +10,10 @@ public final class Product {
     private final double widthCm;
     private final double heightCm;
     private final double weightKg;
+    private final boolean active;
 
     public Product(Long id, String sku, String name, String category,
-                   double lengthCm, double widthCm, double heightCm, double weightKg) {
+                   double lengthCm, double widthCm, double heightCm, double weightKg, boolean active) {
         if (sku == null || sku.isBlank()) {
             throw new IllegalArgumentException("Product SKU is required");
         }
@@ -33,6 +34,7 @@ public final class Product {
         this.widthCm = widthCm;
         this.heightCm = heightCm;
         this.weightKg = weightKg;
+        this.active = active;
     }
 
     public double volumeM3() {
@@ -47,4 +49,5 @@ public final class Product {
     public double widthCm() { return widthCm; }
     public double heightCm() { return heightCm; }
     public double weightKg() { return weightKg; }
+    public boolean active() { return active; }
 }

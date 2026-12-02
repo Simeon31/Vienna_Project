@@ -16,4 +16,8 @@ public interface ManageProductUseCase {
 
     Product updateProduct(Long id, String sku, String name, String category,
                           double lengthCm, double widthCm, double heightCm, double weightKg);
+
+    Product activateProduct(Long id);
+
+    Product deactivateProduct(Long id);
 }

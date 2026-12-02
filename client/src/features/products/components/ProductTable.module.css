@@ -1,0 +1,31 @@
+.name {
+    display: block;
+    font-weight: 600;
+}
+
+.sku {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+/* Inactive products stay visible, but recede */
+.inactive td {
+    color: var(--color-text-muted);
+}
