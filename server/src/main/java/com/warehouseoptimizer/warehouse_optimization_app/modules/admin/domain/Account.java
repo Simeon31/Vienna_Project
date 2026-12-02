@@ -36,6 +36,10 @@ public final class Account {
         this.roleId = Objects.requireNonNull(roleId, "roleId must not be null");
     }
 
+    public void changePassword(String passwordHash) {
+        this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash must not be null");
+    }
+
     public Integer getId() { return id; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }

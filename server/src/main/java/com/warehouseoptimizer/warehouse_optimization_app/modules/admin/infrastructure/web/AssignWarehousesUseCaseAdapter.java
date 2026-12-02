@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/admin/accounts")
+@RequestMapping("/api/admin/accounts")
 public class AssignWarehousesUseCaseAdapter {
 
     private final AssignWarehousesUseCase assignWarehousesUseCase;
