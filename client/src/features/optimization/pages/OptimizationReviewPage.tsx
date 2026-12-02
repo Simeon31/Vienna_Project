@@ -7,14 +7,17 @@ import Button from '../../../components/ui/Button';
 import AssignmentTable from '../components/AssignmentTable';
 import UnmetOrderTable from '../components/UnmetOrderTable';
 import AcceptPlanDialog from '../components/AcceptPlanDialog';
+import RejectPlanDialog from '../components/RejectPlanDialog';
 import {
     acceptOptimizationRun,
     getLatestOptimizationRun,
+    rejectOptimizationRun,
     OptimizationRunNotPendingError,
 } from '../api/optimizationApi';
 import {
     RUN_STATUS,
     canAccept,
+    canReject,
     formatDateTime,
     formatEuro,
     getOrderCount,
@@ -29,6 +32,7 @@ export default function OptimizationReviewPage() {
     const [run, setRun] = useState<OptimizationRun | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [acceptOpen, setAcceptOpen] = useState(false);
+    const [rejectOpen, setRejectOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [decisionError, setDecisionError] = useState<string | null>(null);
 
@@ -72,6 +76,33 @@ export default function OptimizationReviewPage() {
             } else {
                 console.error('Accepting the plan failed:', caught);
                 setDecisionError('The plan could not be accepted. Please try again.');
+            }
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const openReject = () => {
+        setDecisionError(null);
+        setRejectOpen(true);
+    };
+
+    const handleReject = async (reason: string) => {
+        if (!run) return;
+
+        setSaving(true);
+        setDecisionError(null);
+
+        try {
+            const updated = await rejectOptimizationRun(run.id, reason);
+            setRun(updated);
+            setRejectOpen(false);
+        } catch (caught) {
+            if (caught instanceof OptimizationRunNotPendingError) {
+                setDecisionError('This plan has already been decided. Reload the page to see its current status.');
+            } else {
+                console.error('Rejecting the plan failed:', caught);
+                setDecisionError('The plan could not be rejected. Please try again.');
             }
         } finally {
             setSaving(false);
@@ -165,7 +196,9 @@ export default function OptimizationReviewPage() {
                         <span>A manager must accept the plan before the warehouse assignments become active.</span>
                     </div>
                     <div className={styles.actions}>
-                        {/* US 6.3: the Reject button goes here (enabled when canReject(run)) */}
+                        <Button variant="danger" onClick={openReject} disabled={!canReject(run)}>
+                            Reject
+                        </Button>
                         <Button variant="primary" onClick={openAccept} disabled={!canAccept(run)}>
                             Accept Plan
                         </Button>
@@ -177,6 +210,9 @@ export default function OptimizationReviewPage() {
                 <div className={`${styles.review} ${styles.section}`} role="status">
                     <strong>Plan {RUN_STATUS[run.status].label.toLowerCase()}</strong>
                     <span>Decided on {formatDateTime(run.decidedAt)}.</span>
+                    {run.status === 'REJECTED' && run.rejectionReason && (
+                        <span className={styles.reason}>Reason: {run.rejectionReason}</span>
+                    )}
                 </div>
             )}
 
@@ -188,6 +224,17 @@ export default function OptimizationReviewPage() {
                     error={decisionError}
                     onCancel={() => setAcceptOpen(false)}
                     onConfirm={handleAccept}
+                />
+            )}
+
+            {run && (
+                <RejectPlanDialog
+                    run={run}
+                    open={rejectOpen}
+                    saving={saving}
+                    error={decisionError}
+                    onCancel={() => setRejectOpen(false)}
+                    onConfirm={handleReject}
                 />
             )}
         </>

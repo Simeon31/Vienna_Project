@@ -44,6 +44,11 @@
     display: block;
 }
 
+.reason {
+    display: block;
+    margin-top: var(--space-1);
+}
+
 .section {
     margin-top: var(--space-4);
 }
