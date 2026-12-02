@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import Card from '../../../components/ui/Card';
 import ButtonLink from '../../../components/ui/ButtonLink';
-import WarehouseTable from '../components/WarehouseTable';
-import { getWarehouses } from '../api/warehousesApi';
-import {CRITICAL_THRESHOLD, WARNING_THRESHOLD, getCapacityStatus, getCommittedPercent, getSampleUtilization, isNearCapacity,} from '../capacity';
 import SearchInput from '../../../components/ui/SearchInput';
 import SegmentedControl from '../../../components/ui/SegmentedControl';
-import type { Warehouse } from '../types';
-import styles from './WarehousesPage.module.css';
+import Pagination from '../../../components/ui/Pagination';
+import WarehouseTable from '../components/WarehouseTable';
 import WarehouseStatusDialogs from '../components/WarehouseStatusDialogs';
 import { useWarehouseStatusChange } from '../hooks/useWarehouseStatusChange';
-import { useLocation } from 'react-router';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { getWarehouseStats, getWarehouses, searchWarehouses } from '../api/warehousesApi';
+import { CRITICAL_THRESHOLD, WARNING_THRESHOLD, isNearCapacity } from '../capacity';
+import type { Page } from '../../../types/page';
+import type { Warehouse, WarehouseStats } from '../types';
+import styles from './WarehousesPage.module.css';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
-type CapacityFilter = 'all' | 'normal' | 'warning' | 'critical';
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -23,73 +25,101 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
     { value: 'inactive', label: 'Inactive' },
 ];
 
-const CAPACITY_OPTIONS: { value: CapacityFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'normal', label: 'Normal' },
-    { value: 'warning', label: 'Warning' },
-    { value: 'critical', label: 'Critical' },
-];
+// Small on purpose while there are only a few warehouses, so the pagination is visible
+const PAGE_SIZE = 5;
+const SEARCH_DELAY_MS = 300;
+
+function toActiveParam(filter: StatusFilter): boolean | undefined {
+    if (filter === 'active') return true;
+    if (filter === 'inactive') return false;
+    return undefined;
+}
 
 export default function WarehousesPage() {
-    const [warehouses, setWarehouses] = useState<Warehouse[] | null>(null);
+    const [result, setResult] = useState<Page<Warehouse> | null>(null);
+    const [stats, setStats] = useState<WarehouseStats | null>(null);
+    const [nearCapacity, setNearCapacity] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-    const [capacityFilter, setCapacityFilter] = useState<CapacityFilter>('all');
+    const [page, setPage] = useState(0);
+    // Increased after a change, so list and figures are loaded again
+    const [reloadKey, setReloadKey] = useState(0);
+    const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
     const location = useLocation();
     const [notice, setNotice] = useState<string | null>(
         (location.state as { notice?: string } | null)?.notice ?? null,
     );
 
+    // The current page of the list, searched, filtered and paginated by the backend
     useEffect(() => {
         let ignore = false;
 
-        getWarehouses()
+        searchWarehouses({ search: debouncedSearch, active: toActiveParam(statusFilter), page, size: PAGE_SIZE })
             .then((data) => {
-                if (!ignore) setWarehouses(data);
+                if (ignore) return;
+                // The last item of a page was filtered out (e.g. deactivated): go back one page
+                if (data.items.length === 0 && data.page > 0) {
+                    setPage(data.page - 1);
+                    return;
+                }
+                setResult(data);
+                setError(null);
             })
-            .catch(() => {
+            .catch((caught) => {
+                console.error('Loading warehouses failed:', caught);
                 if (!ignore) setError('Warehouses could not be loaded.');
             });
 
         return () => {
             ignore = true;
         };
-    }, []);
+    }, [debouncedSearch, statusFilter, page, reloadKey]);
 
-    // Derived from the list on every render, so the figures always match the table
-    const total = warehouses?.length ?? 0;
-    const active = warehouses?.filter((warehouse) => warehouse.active).length ?? 0;
-    const nearCapacity = warehouses?.filter(isNearCapacity).length ?? 0;
-    const activeShare = total > 0 ? ((active / total) * 100).toFixed(1) : '0.0';
+    // Figures over all warehouses, independent of search, filter and page
+    useEffect(() => {
+        let ignore = false;
 
-    // Filtered view of the list; the figures above always use the full list
-    const query = search.trim().toLowerCase();
-    const visibleWarehouses = (warehouses ?? []).filter((warehouse) => {
-        if (statusFilter === 'active' && !warehouse.active) return false;
-        if (statusFilter === 'inactive' && warehouse.active) return false;
+        getWarehouseStats()
+            .then((data) => {
+                if (!ignore) setStats(data);
+            })
+            .catch((caught) => console.error('Loading warehouse figures failed:', caught));
 
-        if (capacityFilter !== 'all') {
-            const committed = Math.round(getCommittedPercent(getSampleUtilization(warehouse.id)));
-            if (getCapacityStatus(committed).label.toLowerCase() !== capacityFilter) return false;
-        }
+        // Near capacity uses sample utilization, so it still needs the full list until 2.2 provides real data
+        getWarehouses()
+            .then((all) => {
+                if (!ignore) setNearCapacity(all.filter(isNearCapacity).length);
+            })
+            .catch((caught) => console.error('Loading warehouses for capacity failed:', caught));
 
-        if (!query) return true;
-        return `${warehouse.name} ${warehouse.address}`.toLowerCase().includes(query);
-    });
+        return () => {
+            ignore = true;
+        };
+    }, [reloadKey]);
 
     const statusChange = useWarehouseStatusChange((updated, action) => {
-        // Replace the changed warehouse in the list; figures and table update automatically
-        setWarehouses((current) =>
-            current ? current.map((item) => (item.id === updated.id ? updated : item)) : current,
-        );
         setNotice(`${updated.name} was ${action === 'activate' ? 'activated' : 'deactivated'}.`);
+        setReloadKey((key) => key + 1);
     });
 
     const handleToggleActive = (warehouse: Warehouse) => {
         setNotice(null);
         statusChange.open(warehouse);
     };
+
+    const handleSearchChange = (value: string) => {
+        setSearch(value);
+        setPage(0);
+    };
+
+    const handleStatusFilterChange = (value: StatusFilter) => {
+        setStatusFilter(value);
+        setPage(0);
+    };
+
+    const filtering = debouncedSearch.trim() !== '' || statusFilter !== 'all';
+    const activeShare = stats && stats.total > 0 ? ((stats.active / stats.total) * 100).toFixed(1) : '0.0';
 
     return (
         <>
@@ -109,24 +139,20 @@ export default function WarehousesPage() {
                 </p>
             )}
 
-            <section
-                className={styles.stats}
-                aria-label="Warehouse figures"
-                aria-busy={!warehouses && !error}
-            >
+            <section className={styles.stats} aria-label="Warehouse figures" aria-busy={!stats && !error}>
                 <StatCard
                     label="Total Warehouses"
-                    value={warehouses ? total : '—'}
-                    hint={warehouses ? `${total - active} inactive` : undefined}
+                    value={stats ? stats.total : '—'}
+                    hint={stats ? `${stats.total - stats.active} inactive` : undefined}
                 />
                 <StatCard
                     label="Active Warehouses"
-                    value={warehouses ? active : '—'}
-                    hint={warehouses ? `${activeShare}% of all warehouses` : undefined}
+                    value={stats ? stats.active : '—'}
+                    hint={stats ? `${activeShare}% of all warehouses` : undefined}
                 />
                 <StatCard
                     label="Warehouses Near Capacity"
-                    value={warehouses ? nearCapacity : '—'}
+                    value={nearCapacity ?? '—'}
                     hint={`At or above ${WARNING_THRESHOLD}% committed`}
                 />
             </section>
@@ -136,7 +162,7 @@ export default function WarehousesPage() {
                     <SearchInput
                         label="Search warehouses"
                         value={search}
-                        onChange={setSearch}
+                        onChange={handleSearchChange}
                         placeholder="Search by warehouse name or location"
                     />
                 </div>
@@ -144,13 +170,7 @@ export default function WarehousesPage() {
                     label="Status"
                     options={STATUS_OPTIONS}
                     value={statusFilter}
-                    onChange={setStatusFilter}
-                />
-                <SegmentedControl
-                    label="Capacity"
-                    options={CAPACITY_OPTIONS}
-                    value={capacityFilter}
-                    onChange={setCapacityFilter}
+                    onChange={handleStatusFilterChange}
                 />
             </section>
 
@@ -163,30 +183,40 @@ export default function WarehousesPage() {
             <Card
                 title="Warehouses"
                 subtitle={
-                    warehouses
-                        ? `${visibleWarehouses.length} of ${total} warehouses`
+                    result
+                        ? filtering && stats
+                            ? `${result.totalItems} of ${stats.total} warehouses`
+                            : `${result.totalItems} ${result.totalItems === 1 ? 'warehouse' : 'warehouses'}`
                         : 'All registered warehouses'
                 }
                 footer={
                     <>
-            <span>
-              Committed = occupied + reserved incoming · Normal below {WARNING_THRESHOLD}% ·
-              Warning {WARNING_THRESHOLD}–{CRITICAL_THRESHOLD - 1}% · Critical{' '}
-                {CRITICAL_THRESHOLD}% or above
-            </span><span>Sample data</span></>
-            }>
-                {!error && !warehouses && <p className={styles.message}>Loading…</p>}
+                        <span>
+                            Committed = occupied + reserved incoming · Normal below {WARNING_THRESHOLD}% · Warning{' '}
+                            {WARNING_THRESHOLD}–{CRITICAL_THRESHOLD - 1}% · Critical {CRITICAL_THRESHOLD}% or above
+                        </span>
+                        <span>Sample capacity data</span>
+                    </>
+                }
+            >
+                {!error && !result && <p className={styles.message}>Loading…</p>}
 
-                {warehouses && warehouses.length === 0 && (
-                    <p className={styles.message}>No warehouses yet. Add the first one.</p>
+                {result && result.totalItems === 0 && (
+                    <p className={styles.message}>
+                        {filtering ? 'No warehouses match your search or filters.' : 'No warehouses yet. Add the first one.'}
+                    </p>
                 )}
 
-                {warehouses && warehouses.length > 0 && visibleWarehouses.length === 0 && (
-                    <p className={styles.message}>No warehouses match your search or filters.</p>
-                )}
-
-                {visibleWarehouses.length > 0 && (
-                    <WarehouseTable warehouses={visibleWarehouses} onToggleActive={handleToggleActive} />
+                {result && result.items.length > 0 && (
+                    <>
+                        <WarehouseTable warehouses={result.items} onToggleActive={handleToggleActive} />
+                        <Pagination
+                            page={result.page}
+                            totalPages={result.totalPages}
+                            totalItems={result.totalItems}
+                            onPageChange={setPage}
+                        />
+                    </>
                 )}
             </Card>
 

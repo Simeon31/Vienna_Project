@@ -4,20 +4,58 @@ import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import Card from '../../../components/ui/Card';
 import ButtonLink from '../../../components/ui/ButtonLink';
+import SearchInput from '../../../components/ui/SearchInput';
+import SegmentedControl from '../../../components/ui/SegmentedControl';
+import SelectField from '../../../components/ui/SelectField';
+import Pagination from '../../../components/ui/Pagination';
 import ProductTable from '../components/ProductTable';
 import ProductStatusDialog, { type PendingProductStatusChange } from '../components/ProductStatusDialog';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import {
     activateProduct,
     deactivateProduct,
-    getProducts,
+    getCategories,
+    getProductStats,
     ProductNotFoundError,
+    searchProducts,
 } from '../api/productsApi';
-import type { Product } from '../types';
+import type { Page } from '../../../types/page';
+import type { Product, ProductStats } from '../types';
 import styles from './ProductsPage.module.css';
 
+type StatusFilter = 'all' | 'active' | 'inactive';
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'active', label: 'Active' },
+    { value: 'inactive', label: 'Inactive' },
+];
+
+// Value of the "all categories" option; never a real category, because real ones are not empty
+const ALL_CATEGORIES = '';
+
+// Small on purpose while there are only a few products, so the pagination is visible
+const PAGE_SIZE = 5;
+const SEARCH_DELAY_MS = 300;
+
+function toActiveParam(filter: StatusFilter): boolean | undefined {
+    if (filter === 'active') return true;
+    if (filter === 'inactive') return false;
+    return undefined;
+}
+
 export default function ProductsPage() {
-    const [products, setProducts] = useState<Product[] | null>(null);
+    const [result, setResult] = useState<Page<Product> | null>(null);
+    const [stats, setStats] = useState<ProductStats | null>(null);
+    const [categories, setCategories] = useState<string[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [category, setCategory] = useState(ALL_CATEGORIES);
+    const [page, setPage] = useState(0);
+    // Increased after a change, so list and figures are loaded again
+    const [reloadKey, setReloadKey] = useState(0);
+    const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
     const location = useLocation();
     const [notice, setNotice] = useState<string | null>(
         (location.state as { notice?: string } | null)?.notice ?? null,
@@ -27,12 +65,26 @@ export default function ProductsPage() {
     const [saving, setSaving] = useState(false);
     const [statusError, setStatusError] = useState<string | null>(null);
 
+    // The current page of the list, searched, filtered and paginated by the backend
     useEffect(() => {
         let ignore = false;
 
-        getProducts()
+        searchProducts({
+            search: debouncedSearch,
+            active: toActiveParam(statusFilter),
+            category: category === ALL_CATEGORIES ? undefined : category,
+            page,
+            size: PAGE_SIZE,
+        })
             .then((data) => {
-                if (!ignore) setProducts(data);
+                if (ignore) return;
+                // The last item of a page was filtered out (e.g. deactivated): go back one page
+                if (data.items.length === 0 && data.page > 0) {
+                    setPage(data.page - 1);
+                    return;
+                }
+                setResult(data);
+                setError(null);
             })
             .catch((caught) => {
                 console.error('Loading products failed:', caught);
@@ -42,14 +94,52 @@ export default function ProductsPage() {
         return () => {
             ignore = true;
         };
+    }, [debouncedSearch, statusFilter, category, page, reloadKey]);
+
+    // Figures over all products, independent of search, filters and page
+    useEffect(() => {
+        let ignore = false;
+
+        getProductStats()
+            .then((data) => {
+                if (!ignore) setStats(data);
+            })
+            .catch((caught) => console.error('Loading product figures failed:', caught));
+
+        return () => {
+            ignore = true;
+        };
+    }, [reloadKey]);
+
+    // Choices for the category filter
+    useEffect(() => {
+        let ignore = false;
+
+        getCategories()
+            .then((data) => {
+                if (!ignore) setCategories(data);
+            })
+            .catch((caught) => console.error('Loading categories failed:', caught));
+
+        return () => {
+            ignore = true;
+        };
     }, []);
 
-    // Derived from the list on every render, so the figures always match the table
-    const total = products?.length ?? 0;
-    const active = products?.filter((product) => product.active).length ?? 0;
-    const categories = new Set(
-        (products ?? []).map((product) => product.category).filter((category) => category !== null),
-    ).size;
+    const handleSearchChange = (value: string) => {
+        setSearch(value);
+        setPage(0);
+    };
+
+    const handleStatusFilterChange = (value: StatusFilter) => {
+        setStatusFilter(value);
+        setPage(0);
+    };
+
+    const handleCategoryChange = (value: string) => {
+        setCategory(value);
+        setPage(0);
+    };
 
     const openStatusChange = (product: Product) => {
         setNotice(null);
@@ -67,13 +157,9 @@ export default function ProductsPage() {
         try {
             const updated =
                 action === 'activate' ? await activateProduct(product.id) : await deactivateProduct(product.id);
-
-            // Replace the changed product in the list; figures and table update automatically
-            setProducts((current) =>
-                current ? current.map((item) => (item.id === updated.id ? updated : item)) : current,
-            );
             setNotice(`${updated.name} was ${action === 'activate' ? 'activated' : 'deactivated'}.`);
             setPendingChange(null);
+            setReloadKey((key) => key + 1);
         } catch (caught) {
             if (caught instanceof ProductNotFoundError) {
                 setStatusError('This product no longer exists.');
@@ -85,6 +171,12 @@ export default function ProductsPage() {
             setSaving(false);
         }
     };
+
+    const filtering = debouncedSearch.trim() !== '' || statusFilter !== 'all' || category !== ALL_CATEGORIES;
+    const categoryOptions = [
+        { value: ALL_CATEGORIES, label: 'All categories' },
+        ...categories.map((name) => ({ value: name, label: name })),
+    ];
 
     return (
         <>
@@ -104,18 +196,37 @@ export default function ProductsPage() {
                 </p>
             )}
 
-            <section className={styles.stats} aria-label="Product figures" aria-busy={!products && !error}>
+            <section className={styles.stats} aria-label="Product figures" aria-busy={!stats && !error}>
                 <StatCard
                     label="Total Products"
-                    value={products ? total : '—'}
-                    hint={products ? `${total - active} inactive` : undefined}
+                    value={stats ? stats.total : '—'}
+                    hint={stats ? `${stats.total - stats.active} inactive` : undefined}
                 />
-                <StatCard
-                    label="Active Products"
-                    value={products ? active : '—'}
-                    hint="Available for new orders"
+                <StatCard label="Active Products" value={stats ? stats.active : '—'} hint="Available for new orders" />
+                <StatCard label="Categories" value={stats ? stats.categories : '—'} hint="Distinct categories" />
+            </section>
+
+            <section className={styles.filters} aria-label="Filter products">
+                <div className={styles.search}>
+                    <SearchInput
+                        label="Search products"
+                        value={search}
+                        onChange={handleSearchChange}
+                        placeholder="Search by SKU or name"
+                    />
+                </div>
+                <SegmentedControl
+                    label="Status"
+                    options={STATUS_OPTIONS}
+                    value={statusFilter}
+                    onChange={handleStatusFilterChange}
                 />
-                <StatCard label="Categories" value={products ? categories : '—'} hint="Distinct categories" />
+                <SelectField
+                    label="Category"
+                    options={categoryOptions}
+                    value={category}
+                    onChange={handleCategoryChange}
+                />
             </section>
 
             {notice && (
@@ -124,15 +235,34 @@ export default function ProductsPage() {
                 </p>
             )}
 
-            <Card title="Products" subtitle={products ? `${total} products` : 'All products in the catalogue'}>
-                {!error && !products && <p className={styles.message}>Loading…</p>}
+            <Card
+                title="Products"
+                subtitle={
+                    result
+                        ? filtering && stats
+                            ? `${result.totalItems} of ${stats.total} products`
+                            : `${result.totalItems} ${result.totalItems === 1 ? 'product' : 'products'}`
+                        : 'All products in the catalogue'
+                }
+            >
+                {!error && !result && <p className={styles.message}>Loading…</p>}
 
-                {products && products.length === 0 && (
-                    <p className={styles.message}>No products yet. Add the first one.</p>
+                {result && result.totalItems === 0 && (
+                    <p className={styles.message}>
+                        {filtering ? 'No products match your search or filters.' : 'No products yet. Add the first one.'}
+                    </p>
                 )}
 
-                {products && products.length > 0 && (
-                    <ProductTable products={products} onToggleActive={openStatusChange} />
+                {result && result.items.length > 0 && (
+                    <>
+                        <ProductTable products={result.items} onToggleActive={openStatusChange} />
+                        <Pagination
+                            page={result.page}
+                            totalPages={result.totalPages}
+                            totalItems={result.totalItems}
+                            onPageChange={setPage}
+                        />
+                    </>
                 )}
             </Card>
 

@@ -33,3 +33,10 @@ export interface ProductFormValues {
     heightCm: string;
     weightKg: string;
 }
+
+/** Figures over all products, counted by the backend. */
+export interface ProductStats {
+    total: number;
+    active: number;
+    categories: number;
+}

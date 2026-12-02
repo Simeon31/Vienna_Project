@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductStats;
+import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -39,6 +42,30 @@ public class ManageProductUseCaseAdapter {
         return manageProductUseCase.getAllProducts().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<ProductResponse> searchProducts(
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageResult<ProductResponse> result =
+                manageProductUseCase.searchProducts(search, active, category, page, size).map(this::toResponse);
+        return new PageResponse<>(
+                result.items(), result.page(), result.size(), result.totalItems(), result.totalPages());
+    }
+
+    @GetMapping("/stats")
+    public ProductStatsResponse getProductStats() {
+        ProductStats stats = manageProductUseCase.getProductStats();
+        return new ProductStatsResponse(stats.total(), stats.active(), stats.categories());
+    }
+
+    @GetMapping("/categories")
+    public List<String> getCategories() {
+        return manageProductUseCase.getCategories();
     }
 
     @GetMapping("/{id}")
@@ -106,6 +133,11 @@ public class ManageProductUseCaseAdapter {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request body");
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<String> handleInvalidParameter(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid value for parameter " + ex.getName());
+    }
+
     public record CreateProductRequest(
             String sku,
             String name,
@@ -137,5 +169,11 @@ public class ManageProductUseCaseAdapter {
             double weightKg,
             double volumeM3,
             boolean active) {
+    }
+
+    public record PageResponse<T>(List<T> items, int page, int size, long totalItems, int totalPages) {
+    }
+
+    public record ProductStatsResponse(long total, long active, long categories) {
     }
 }
