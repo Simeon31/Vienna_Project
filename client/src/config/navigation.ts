@@ -1,6 +1,8 @@
 export interface NavItem {
     label: string;
     path: string;
+    /** Only shown to admins. */
+    adminOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -10,5 +12,5 @@ export const NAV_ITEMS: NavItem[] = [
     { label: 'Shipments', path: '/shipments' },
     { label: 'Store', path: '/inventory' },
     { label: 'Optimization', path: '/optimization' },
-    { label: 'Accounts', path: '/accounts' },
+    { label: 'Accounts', path: '/accounts', adminOnly: true },
 ];
