@@ -1,4 +1,5 @@
 import type { CurrentUser } from '../types';
+import { apiFetch } from '../../../api/apiFetch';
 
 export class InvalidCredentialsError extends Error {}
 
@@ -34,7 +35,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export async function logout(): Promise<void> {
-    const response = await fetch('/api/auth/logout', { method: 'POST' });
+    const response = await apiFetch('/api/auth/logout', { method: 'POST' });
 
     if (!response.ok) {
         throw new Error(`Logout failed (${response.status})`);

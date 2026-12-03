@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AuthContext } from './AuthContext';
 import * as authApi from './api/authApi';
 import type { CurrentUser } from './types';
+import { SESSION_EXPIRED_EVENT } from '../../api/apiFetch';
 
 /** Knows who is logged in and offers login and logout to the whole app. */
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -25,6 +26,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         return () => {
             ignore = true;
         };
+    }, []);
+
+    // A 401 anywhere in the app means the session is gone: act as logged out, which shows the login page
+    useEffect(() => {
+        const handleExpired = () => setUser(null);
+        window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+        return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
     }, []);
 
     const login = async (username: string, password: string) => {
