@@ -60,7 +60,8 @@ class InventoryCapacityPolicyTest {
                 lengthCm,
                 widthCm,
                 heightCm,
-                1.0);
+                1.0,
+                true);
         return new ProductDemand(product, new Demand(demandUnits));
     }
 

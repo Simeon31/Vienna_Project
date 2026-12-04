@@ -35,3 +35,9 @@ export interface WarehouseInput {
     longitude: number;
     capacity: number;
 }
+
+/** Figures over all warehouses, counted by the backend. */
+export interface WarehouseStats {
+    total: number;
+    active: number;
+}
