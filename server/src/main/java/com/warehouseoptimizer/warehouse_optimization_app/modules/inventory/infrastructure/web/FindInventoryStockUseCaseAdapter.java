@@ -8,21 +8,23 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Demonstration HTTP adapter; delegates all stock work to the input port. */
 @RestController
 @RequestMapping("/api/inventory")
 public class FindInventoryStockUseCaseAdapter {
 
     private final FindInventoryStockUseCase findInventoryStockUseCase;
 
-    public FindInventoryStockUseCaseAdapter(FindInventoryStockUseCase findInventoryStockUseCase) {
+    public FindInventoryStockUseCaseAdapter(
+            FindInventoryStockUseCase findInventoryStockUseCase) {
         this.findInventoryStockUseCase = findInventoryStockUseCase;
     }
 
-    @GetMapping("/warehouses/{warehouseId}/items/{sku}")
+    @GetMapping("/warehouses/{warehouseId}/items/{productId}")
     public ResponseEntity<StockView> findStock(
-            @PathVariable("warehouseId") String warehouseId,
-            @PathVariable("sku") String sku) {
-        return ResponseEntity.of(findInventoryStockUseCase.findStock(Long.valueOf(sku), warehouseId));
+            @PathVariable("warehouseId") Long warehouseId,
+            @PathVariable("productId") Long productId) {
+
+        return ResponseEntity.of(
+                findInventoryStockUseCase.findStock(productId, warehouseId));
     }
 }
