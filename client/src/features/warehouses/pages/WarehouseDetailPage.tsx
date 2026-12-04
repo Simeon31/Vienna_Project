@@ -12,8 +12,12 @@ import { useWarehouseStatusChange } from '../hooks/useWarehouseStatusChange';
 import styles from './WarehouseDetailPage.module.css';
 import CapacityOverview from '../components/CapacityOverview';
 import NearCapacityAlert from '../components/NearCapacityAlert';
+import { useAuth } from '../../auth/useAuth';
+import { canChangeWarehouses } from '../../auth/access';
 
 export default function WarehouseDetailPage() {
+    const { user } = useAuth();
+    const canEdit = user !== null && canChangeWarehouses(user);
     const { id } = useParams();
     const { warehouse, setWarehouse, notFound, failed } = useWarehouse(id);
     const [notice, setNotice] = useState<string | null>(null);
@@ -38,7 +42,7 @@ export default function WarehouseDetailPage() {
                         <ButtonLink to="/warehouses">
                             <span aria-hidden="true">←</span> Back to Warehouses
                         </ButtonLink>
-                        {warehouse && (
+                        {warehouse && canEdit && (
                             <ButtonLink to={`/warehouses/${warehouse.id}/edit`} variant="primary">
                                 Edit Warehouse
                             </ButtonLink>
@@ -102,32 +106,33 @@ export default function WarehouseDetailPage() {
 
                     <CapacityOverview warehouse={warehouse} />
                     <NearCapacityAlert warehouse={warehouse} />
-
-                    <Card title="Warehouse Status and Actions">
-                        <div className={styles.statusRow}>
-                            <p className={styles.currentStatus}>
-                                Current Status:
-                                <Badge variant={warehouse.active ? 'success' : 'neutral'}>
-                                    {warehouse.active ? 'Active' : 'Inactive'}
-                                </Badge>
-                            </p>
-                            <div className={styles.statusActions}>
-                                <ButtonLink to={`/warehouses/${warehouse.id}/edit`}>Edit Warehouse</ButtonLink>
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => {
-                                        setNotice(null);
-                                        statusChange.open(warehouse);
-                                    }}
-                                >
-                                    {warehouse.active ? 'Deactivate Warehouse' : 'Activate Warehouse'}
-                                </Button>
+                    {canEdit && (
+                        <Card title="Warehouse Status and Actions">
+                            <div className={styles.statusRow}>
+                                <p className={styles.currentStatus}>
+                                    Current Status:
+                                    <Badge variant={warehouse.active ? 'success' : 'neutral'}>
+                                        {warehouse.active ? 'Active' : 'Inactive'}
+                                    </Badge>
+                                </p>
+                                <div className={styles.statusActions}>
+                                    <ButtonLink to={`/warehouses/${warehouse.id}/edit`}>Edit Warehouse</ButtonLink>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setNotice(null);
+                                            statusChange.open(warehouse);
+                                        }}
+                                    >
+                                        {warehouse.active ? 'Deactivate Warehouse' : 'Activate Warehouse'}
+                                    </Button>
+                                </div>
                             </div>
-                        </div>
-                        <p className={styles.hint}>
-                            Before deactivation, the system checks whether this warehouse has active shipments.
-                        </p>
-                    </Card>
+                            <p className={styles.hint}>
+                                Before deactivation, the system checks whether this warehouse has active shipments.
+                            </p>
+                        </Card>
+                        )}
                 </div>
             )}
 

@@ -2,7 +2,8 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import AppLayout from './components/layout/AppLayout';
 import AuthProvider from './features/auth/AuthProvider';
 import RequireAuth from './features/auth/components/RequireAuth';
-import RequireAdmin from './features/auth/components/RequireAdmin';
+import RequirePermission from './features/auth/components/RequirePermission';
+import { canChangeWarehouses, canManageAccounts } from './features/auth/access';
 import LoginPage from './features/auth/pages/LoginPage';
 import DashboardPage from './features/dashboard/pages/DashboardPage';
 import WarehousesPage from './features/warehouses/pages/WarehousesPage';
@@ -35,9 +36,24 @@ export default function App() {
                   </RequireAuth>
                 }
             >
+              {/* Everyone who is logged in */}
               <Route index element={<DashboardPage />} />
+              <Route path="warehouses" element={<WarehousesPage />} />
+              <Route path="warehouses/:id" element={<WarehouseDetailPage />} />
+              <Route path="products" element={<ProductsPage />} />
+              <Route path="inventory" element={<StorePage />} />
+              <Route path="shipments" element={<ShipmentsPage />} />
+              <Route path="optimization" element={<OptimizationReviewPage />} />
 
-              <Route element={<RequireAdmin />}>
+              {/* Admins only */}
+              <Route
+                  element={
+                    <RequirePermission
+                        allowed={canManageAccounts}
+                        message="Only admins can manage accounts."
+                    />
+                  }
+              >
                 <Route path="accounts" element={<AccountsPage />} />
                 <Route path="accounts/new" element={<AddAccountPage />} />
                 <Route path="accounts/:id/edit" element={<EditAccountPage />} />
@@ -45,16 +61,21 @@ export default function App() {
                 <Route path="accounts/:id/warehouses" element={<AccountWarehousesPage />} />
               </Route>
 
-              <Route path="warehouses" element={<WarehousesPage />} />
-              <Route path="warehouses/new" element={<AddWarehousePage />} />
-              <Route path="warehouses/:id" element={<WarehouseDetailPage />} />
-              <Route path="warehouses/:id/edit" element={<EditWarehousePage />} />
-              <Route path="products" element={<ProductsPage />} />
-              <Route path="products/new" element={<AddProductPage />} />
-              <Route path="products/:id/edit" element={<EditProductPage />} />
-              <Route path="inventory" element={<StorePage />} />
-              <Route path="shipments" element={<ShipmentsPage />} />
-              <Route path="optimization" element={<OptimizationReviewPage />} />
+              {/* Admins and managers with warehouse access */}
+              <Route
+                  element={
+                    <RequirePermission
+                        allowed={canChangeWarehouses}
+                        message="Only admins and warehouse managers can change warehouses and products."
+                    />
+                  }
+              >
+                <Route path="warehouses/new" element={<AddWarehousePage />} />
+                <Route path="warehouses/:id/edit" element={<EditWarehousePage />} />
+                <Route path="products/new" element={<AddProductPage />} />
+                <Route path="products/:id/edit" element={<EditProductPage />} />
+              </Route>
+
               <Route path="*" element={<h1>Page not found</h1>} />
             </Route>
           </Routes>
