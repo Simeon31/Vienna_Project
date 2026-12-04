@@ -17,7 +17,7 @@ public class FindInventoryStockService implements FindInventoryStockUseCase {
     }
 
     @Override
-    public Optional<StockView> findStock(Long productId, String warehouseId) {
+    public Optional<StockView> findStock(Long productId, Long warehouseId) {
         return repository.findByProductIdAndWarehouseId(productId, warehouseId)
                 .map(item -> new StockView(
                         item.productId(),
