@@ -1,4 +1,5 @@
-import type { Warehouse, WarehouseInput } from '../types';
+import type { Page } from '../../../types/page';
+import type { Warehouse, WarehouseInput, WarehouseStats } from '../types';
 
 /** Thrown when the backend refuses to deactivate because the warehouse still has active shipments (409). */
 export class WarehouseHasActiveShipmentsError extends Error {}
@@ -27,6 +28,43 @@ export async function getWarehouse(id: number): Promise<Warehouse> {
     }
     if (!response.ok) {
         throw new Error(`Failed to load warehouse (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export interface WarehouseSearchParams {
+    search: string;
+    /** true = only active, false = only inactive, undefined = all. */
+    active?: boolean;
+    page: number;
+    size: number;
+}
+
+export async function searchWarehouses(params: WarehouseSearchParams): Promise<Page<Warehouse>> {
+    const query = new URLSearchParams({
+        search: params.search,
+        page: String(params.page),
+        size: String(params.size),
+    });
+    if (params.active !== undefined) {
+        query.set('active', String(params.active));
+    }
+
+    const response = await fetch(`/api/warehouses/search?${query}`);
+
+    if (!response.ok) {
+        throw new Error(`Failed to search warehouses (${response.status})`);
+    }
+
+    return response.json();
+}
+
+export async function getWarehouseStats(): Promise<WarehouseStats> {
+    const response = await fetch('/api/warehouses/stats');
+
+    if (!response.ok) {
+        throw new Error(`Failed to load warehouse figures (${response.status})`);
     }
 
     return response.json();

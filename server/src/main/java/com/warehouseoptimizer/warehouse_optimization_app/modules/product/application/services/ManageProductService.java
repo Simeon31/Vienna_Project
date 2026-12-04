@@ -6,6 +6,8 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductNotFoundException;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductSkuAlreadyExistsException;
 import org.springframework.stereotype.Service;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductStats;
+import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
 
 import java.util.List;
 
@@ -13,6 +15,7 @@ import java.util.List;
 public class ManageProductService implements ManageProductUseCase {
 
     private final ProductRepository repository;
+    private static final int MAX_PAGE_SIZE = 100;
 
     public ManageProductService(ProductRepository repository) {
         this.repository = repository;
@@ -70,5 +73,28 @@ public class ManageProductService implements ManageProductUseCase {
         Product updated = new Product(existing.id(), existing.sku(), existing.name(), existing.category(),
                 existing.lengthCm(), existing.widthCm(), existing.heightCm(), existing.weightKg(), active);
         return repository.save(updated);
+    }
+
+    @Override
+    public PageResult<Product> searchProducts(String search, Boolean active, String category, int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must not be negative");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("Page size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        String normalizedSearch = search == null ? "" : search.trim();
+        String normalizedCategory = category == null || category.isBlank() ? null : category.trim();
+        return repository.search(normalizedSearch, active, normalizedCategory, page, size);
+    }
+
+    @Override
+    public ProductStats getProductStats() {
+        return new ProductStats(repository.count(), repository.countActive(), repository.findCategories().size());
+    }
+
+    @Override
+    public List<String> getCategories() {
+        return repository.findCategories();
     }
 }
