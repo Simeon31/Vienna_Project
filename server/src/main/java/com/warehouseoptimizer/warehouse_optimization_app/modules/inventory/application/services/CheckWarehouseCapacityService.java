@@ -38,13 +38,10 @@ public class CheckWarehouseCapacityService implements CheckWarehouseCapacityUseC
     private double calculateOccupiedCapacity(Long warehouseId) {
         return inventoryRepository.findByWarehouseId(warehouseId)
                 .stream()
-                .mapToDouble(item -> {
-                    var product = productRepository.findById(item.productId())
-                            .orElseThrow(() -> new IllegalStateException(
-                                    "Product not found: " + item.productId()));
-
-                    return product.volumeM3() * item.onHand();
-                })
+                .mapToDouble(item -> productRepository.findById(item.productId())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Product not found: " + item.productId()))
+                        .volumeM3() * item.onHand())
                 .sum();
     }
 }
