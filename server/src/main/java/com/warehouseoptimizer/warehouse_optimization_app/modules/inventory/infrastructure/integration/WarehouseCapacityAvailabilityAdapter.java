@@ -24,8 +24,7 @@ public class WarehouseCapacityAvailabilityAdapter
                 .map(capacity -> new CapacityAvailability(
                         warehouseId,
                         capacity.totalCapacity(),
-                        capacity.occupiedCapacity(),
-                        capacity.availableCapacity()
+                        capacity.occupiedCapacity()
                 ));
     }
 }
