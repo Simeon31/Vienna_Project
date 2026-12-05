@@ -11,6 +11,11 @@ import OptimizationReviewPage from './features/optimization/pages/OptimizationRe
 import ProductsPage from './features/products/pages/ProductsPage';
 import AddProductPage from './features/products/pages/AddProductPage';
 import EditProductPage from './features/products/pages/EditProductPage';
+import AccountsPage from './features/accounts/pages/AccountsPage';
+import AddAccountPage from './features/accounts/pages/AddAccountPage';
+import EditAccountPage from './features/accounts/pages/EditAccountPage';
+import AccountAccessPage from './features/accounts/pages/AccountAccessPage';
+import AccountWarehousesPage from './features/accounts/pages/AccountWarehousesPage';
 
 export default function App() {
   return (
@@ -18,6 +23,11 @@ export default function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<DashboardPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path="accounts/new" element={<AddAccountPage />} />
+            <Route path="accounts/:id/edit" element={<EditAccountPage />} />
+            <Route path="accounts/:id/access" element={<AccountAccessPage />} />
+            <Route path="accounts/:id/warehouses" element={<AccountWarehousesPage />} />
             <Route path="warehouses" element={<WarehousesPage />} />
               <Route path="warehouses/new" element={<AddWarehousePage />} />
               <Route path="warehouses/:id" element={<WarehouseDetailPage />} />

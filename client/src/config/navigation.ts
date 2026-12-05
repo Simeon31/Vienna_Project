@@ -10,4 +10,5 @@ export const NAV_ITEMS: NavItem[] = [
     { label: 'Shipments', path: '/shipments' },
     { label: 'Store', path: '/inventory' },
     { label: 'Optimization', path: '/optimization' },
+    { label: 'Accounts', path: '/accounts' },
 ];
