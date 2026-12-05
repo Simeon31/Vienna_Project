@@ -1,6 +1,7 @@
 export interface DashboardStats {
-    totalAccounts: number;
-    activeAccounts: number;
+    /** null when the user is not allowed to see accounts. */
+    totalAccounts: number | null;
+    activeAccounts: number | null;
     totalWarehouses: number;
     activeWarehouses: number;
     warehousesNearCapacity: number;

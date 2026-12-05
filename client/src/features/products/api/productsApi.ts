@@ -1,5 +1,6 @@
 import type { Page } from '../../../types/page';
 import type { Product, ProductInput, ProductStats } from '../types';
+import { apiFetch } from '../../../api/apiFetch';
 
 /** Thrown when the backend answers 404 for a product id. */
 export class ProductNotFoundError extends Error {}
@@ -11,7 +12,7 @@ export class ProductValidationError extends Error {}
 export class ProductSkuConflictError extends Error {}
 
 export async function getProducts(): Promise<Product[]> {
-    const response = await fetch('/api/products');
+    const response = await apiFetch('/api/products');
 
     if (!response.ok) {
         throw new Error(`Failed to load products (${response.status})`);
@@ -43,7 +44,7 @@ export async function searchProducts(params: ProductSearchParams): Promise<Page<
         query.set('category', params.category);
     }
 
-    const response = await fetch(`/api/products/search?${query}`);
+    const response = await apiFetch(`/api/products/search?${query}`);
 
     if (!response.ok) {
         throw new Error(`Failed to search products (${response.status})`);
@@ -53,7 +54,7 @@ export async function searchProducts(params: ProductSearchParams): Promise<Page<
 }
 
 export async function getProductStats(): Promise<ProductStats> {
-    const response = await fetch('/api/products/stats');
+    const response = await apiFetch('/api/products/stats');
 
     if (!response.ok) {
         throw new Error(`Failed to load product figures (${response.status})`);
@@ -63,7 +64,7 @@ export async function getProductStats(): Promise<ProductStats> {
 }
 
 export async function getCategories(): Promise<string[]> {
-    const response = await fetch('/api/products/categories');
+    const response = await apiFetch('/api/products/categories');
 
     if (!response.ok) {
         throw new Error(`Failed to load categories (${response.status})`);
@@ -73,7 +74,7 @@ export async function getCategories(): Promise<string[]> {
 }
 
 export async function getProduct(id: number): Promise<Product> {
-    const response = await fetch(`/api/products/${id}`);
+    const response = await apiFetch(`/api/products/${id}`);
 
     if (response.status === 404) {
         throw new ProductNotFoundError(`Product ${id} not found`);
@@ -86,7 +87,7 @@ export async function getProduct(id: number): Promise<Product> {
 }
 
 export async function createProduct(input: ProductInput): Promise<Product> {
-    const response = await fetch('/api/products', {
+    const response = await apiFetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
@@ -101,7 +102,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 }
 
 export async function updateProduct(id: number, input: ProductInput): Promise<Product> {
-    const response = await fetch(`/api/products/${id}`, {
+    const response = await apiFetch(`/api/products/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
@@ -127,7 +128,7 @@ export async function deactivateProduct(id: number): Promise<Product> {
 }
 
 async function changeActiveStatus(id: number, action: 'activate' | 'deactivate'): Promise<Product> {
-    const response = await fetch(`/api/products/${id}/${action}`, { method: 'PATCH' });
+    const response = await apiFetch(`/api/products/${id}/${action}`, { method: 'PATCH' });
 
     if (response.status === 404) {
         throw new ProductNotFoundError(`Product ${id} not found`);

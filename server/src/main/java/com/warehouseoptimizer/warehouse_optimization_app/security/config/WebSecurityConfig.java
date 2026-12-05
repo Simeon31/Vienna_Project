@@ -4,23 +4,36 @@ import com.warehouseoptimizer.warehouse_optimization_app.security.authentication
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.core.annotation.Order;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import java.util.List;
 
 @Configuration
 public class WebSecurityConfig {
+
+    private static final String ADMIN = "ROLE_ADMIN";
+    private static final String WAREHOUSE_MANAGEMENT = "WAREHOUSE_MANAGEMENT";
+    private static final String STORE_BRANCH_MANAGEMENT = "STORE_BRANCH_MANAGEMENT";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -39,23 +52,56 @@ public class WebSecurityConfig {
     }
 
     @Bean
+    public AuthenticationManager authenticationManager(DaoAuthenticationProvider authenticationProvider) {
+        return new ProviderManager(authenticationProvider);
+    }
+
+    /** Keeps the logged-in user in the HTTP session (stored in the database by Spring Session JDBC). */
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
     @Order(1)
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   SecurityContextRepository securityContextRepository) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        // The token travels in a cookie the frontend can read and sends back as X-XSRF-TOKEN
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // Nobody is logged in yet at this point, so there is no session to abuse
+                        .ignoringRequestMatchers("/api/auth/login"))
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .cors(Customizer.withDefaults())
+                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/inventory/**").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/error").permitAll()
+                        // Open to everyone
+                        .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/warehouses/**").permitAll()
-                        .requestMatchers("/api/products/**").permitAll()
-                        // Until there is a real login, the admin endpoints are open like the others
-                        .requestMatchers("/api/admin/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+
+                        // Account management: admins only
+                        .requestMatchers("/api/admin/**").hasAuthority(ADMIN)
+
+                        // Viewing: everyone who is logged in
+                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+
+                        // Changing: only who is responsible for it
+                        .requestMatchers("/api/warehouses/**", "/api/products/**", "/api/receive_shipment/**")
+                        .hasAnyAuthority(ADMIN, WAREHOUSE_MANAGEMENT)
+                        .requestMatchers("/api/stores/**", "/api/orders/**")
+                        .hasAnyAuthority(ADMIN, STORE_BRANCH_MANAGEMENT)
+                        .requestMatchers("/api/optimization/**").hasAnyRole("ADMIN", "MANAGER")
 
                         .anyRequest().authenticated())
-                .httpBasic(Customizer.withDefaults())
+                // 401 without the browser login prompt
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .build();
     }
 
