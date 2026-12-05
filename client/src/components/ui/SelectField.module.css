@@ -23,3 +23,12 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
+
+.invalid {
+    border: 2px solid var(--color-text);
+}
+
+.error {
+    font-size: 0.75rem;
+    font-weight: 600;
+}

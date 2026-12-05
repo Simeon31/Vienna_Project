@@ -18,8 +18,8 @@ public class InventoryItemEntity {
     @Column(name = "product_id", nullable = false)
     private Long productId;
 
-    @Column(name = "warehouse_id", nullable = false, length = 64)
-    private String warehouseId;
+    @Column(name = "warehouse_id", nullable = false)
+    private Long warehouseId;
 
     @Column(name = "demand_in_units", nullable = false)
     private Float demandInUnits;
@@ -37,7 +37,7 @@ public class InventoryItemEntity {
         return productId;
     }
 
-    public String getWarehouseId() {
+    public Long getWarehouseId() {
         return warehouseId;
     }
 
