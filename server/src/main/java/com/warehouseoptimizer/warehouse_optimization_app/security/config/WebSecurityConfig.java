@@ -94,8 +94,6 @@ public class WebSecurityConfig {
                         .hasAnyAuthority(ADMIN, STORE_BRANCH_MANAGEMENT)
                         .requestMatchers("/api/optimization/**").hasAnyRole("ADMIN", "MANAGER")
 
-                        .requestMatchers(HttpMethod.POST, "/api/optimization/waves")
-                        .hasRole("MANAGER")
                         .anyRequest().authenticated())
                 // 401 without the browser login prompt
                 .exceptionHandling(exceptions -> exceptions
