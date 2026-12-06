@@ -7,8 +7,11 @@ import Button from '../../../components/ui/Button';
 import AssignmentTable from '../components/AssignmentTable';
 import UnmetOrderTable from '../components/UnmetOrderTable';
 import AcceptPlanDialog from '../components/AcceptPlanDialog';
+import { useAuth } from '../../auth/useAuth';
+import { canDecidePlans } from '../../auth/access';
 import {
     acceptOptimizationRun,
+    createOptimizationPlan,
     getLatestOptimizationRun,
     OptimizationRunNotPendingError,
 } from '../api/optimizationApi';
@@ -25,19 +28,33 @@ import {
 import type { OptimizationRun } from '../types';
 import styles from './OptimizationReviewPage.module.css';
 
+function describeStrategy(run: OptimizationRun): string {
+    // With only the baseline there is nothing to compare against yet
+    return run.strategy === 'BASELINE'
+        ? `Baseline strategy · ${formatEuro(run.optimizedCost)} transport cost`
+        : `${run.strategy} strategy · ${formatEuro(getSavings(run))} cheaper than the baseline`;
+}
+
 export default function OptimizationReviewPage() {
+    const { user } = useAuth();
+    const canDecide = user !== null && canDecidePlans(user);
     const [run, setRun] = useState<OptimizationRun | null>(null);
+    const [loaded, setLoaded] = useState(false);
+    const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [acceptOpen, setAcceptOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [decisionError, setDecisionError] = useState<string | null>(null);
 
+    // Shows the plan calculated earlier in this session, if there is one
     useEffect(() => {
         let ignore = false;
 
         getLatestOptimizationRun()
             .then((data) => {
-                if (!ignore) setRun(data);
+                if (ignore) return;
+                setRun(data);
+                setLoaded(true);
             })
             .catch((caught) => {
                 console.error('Loading the optimization run failed:', caught);
@@ -49,8 +66,24 @@ export default function OptimizationReviewPage() {
         };
     }, []);
 
+    const handleCalculate = async () => {
+        setCalculating(true);
+        setError(null);
+
+        try {
+            setRun(await createOptimizationPlan());
+        } catch (caught) {
+            console.error('Calculating the plan failed:', caught);
+            setError('The plan could not be calculated. Please try again.');
+        } finally {
+            setCalculating(false);
+        }
+    };
+
     const status = run ? RUN_STATUS[run.status] : null;
+    const orderCount = run ? getOrderCount(run) : 0;
     const unmetCount = run?.unmetOrders.length ?? 0;
+
     const openAccept = () => {
         setDecisionError(null);
         setAcceptOpen(true);
@@ -83,6 +116,13 @@ export default function OptimizationReviewPage() {
             <PageHeader
                 title="Optimization & Recommendations"
                 subtitle="Review the recommended warehouse for each order before taking a decision."
+                actions={
+                    canDecide ? (
+                        <Button variant="primary" onClick={handleCalculate} disabled={calculating}>
+                            {calculating ? 'Calculating…' : run ? 'Recalculate Plan' : 'Calculate Plan'}
+                        </Button>
+                    ) : undefined
+                }
             />
 
             {error && (
@@ -91,14 +131,10 @@ export default function OptimizationReviewPage() {
                 </p>
             )}
 
-            <section
-                className={styles.stats}
-                aria-label="Optimization figures"
-                aria-busy={!run && !error}
-            >
+            <section className={styles.stats} aria-label="Optimization figures" aria-busy={calculating}>
                 <StatCard
                     label="Orders in Wave"
-                    value={run ? getOrderCount(run) : '—'}
+                    value={run ? orderCount : '—'}
                     hint={run ? `Run ${run.id}` : undefined}
                 />
                 <StatCard
@@ -111,7 +147,9 @@ export default function OptimizationReviewPage() {
                     value={run ? `${getSavingsPercent(run).toFixed(1)}%` : '—'}
                     hint={
                         run
-                            ? `${formatEuro(run.baselineCost)} baseline → ${formatEuro(run.optimizedCost)} optimized`
+                            ? run.strategy === 'BASELINE'
+                                ? 'MILP comparison follows'
+                                : `${formatEuro(run.baselineCost)} baseline → ${formatEuro(run.optimizedCost)} optimized`
                             : undefined
                     }
                 />
@@ -130,17 +168,22 @@ export default function OptimizationReviewPage() {
 
             <Card
                 title="Recommendations"
-                subtitle={
-                    run
-                        ? `${run.strategy} strategy · ${formatEuro(getSavings(run))} cheaper than the baseline`
-                        : 'Recommended warehouse per order'
-                }
+                subtitle={run ? describeStrategy(run) : 'Recommended warehouse per order'}
                 actions={status && <Badge variant={status.variant}>{status.label}</Badge>}
-                footer={<span>Sample data</span>}
             >
-                {!error && !run && <p className={styles.message}>Loading…</p>}
+                {!loaded && !error && <p className={styles.message}>Loading…</p>}
 
-                {run && run.assignments.length === 0 && (
+                {loaded && !run && (
+                    <p className={styles.message}>
+                        {canDecide
+                            ? 'No plan calculated yet. Use “Calculate Plan” to plan all orders that wait for a warehouse.'
+                            : 'No plan calculated yet. A manager calculates and decides the plan.'}
+                    </p>
+                )}
+
+                {run && orderCount === 0 && <p className={styles.message}>There are no pending orders to plan.</p>}
+
+                {run && orderCount > 0 && run.assignments.length === 0 && (
                     <p className={styles.message}>No order in this wave can be supplied.</p>
                 )}
 
@@ -158,7 +201,7 @@ export default function OptimizationReviewPage() {
                 </div>
             )}
 
-            {run?.status === 'PENDING' && (
+            {canDecide && run?.status === 'PENDING' && orderCount > 0 && (
                 <div className={styles.decision}>
                     <div className={styles.review} role="note">
                         <strong>Review required</strong>
