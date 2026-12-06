@@ -4,7 +4,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.ap
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.OptimizationWave;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -43,6 +43,13 @@ public class OptimizationWaveRepositoryAdapter
     @Override
     public boolean existsByOrderId(Long orderId) {
         return jpaRepository.existsByOrderIdsContaining(orderId);
+    }
+    @Override
+    public List<OptimizationWave> findAll() {
+        return jpaRepository.findAll()
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     private OptimizationWave toDomain(OptimizationWaveEntity entity) {
