@@ -14,4 +14,7 @@ interface UserWarehouseJpaRepository
 
     @Query(value = "SELECT COUNT(*) FROM warehouse WHERE id = :warehouseId", nativeQuery = true)
     long countWarehouses(Long warehouseId);
+
+    @Query(value = "SELECT COUNT(*) FROM warehouse WHERE id = :warehouseId AND active = true", nativeQuery = true)
+    long countActiveWarehouses(Long warehouseId);
 }

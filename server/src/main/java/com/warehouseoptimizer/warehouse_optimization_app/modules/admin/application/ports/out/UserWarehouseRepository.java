@@ -9,4 +9,6 @@ public interface UserWarehouseRepository {
     List<Long> findWarehouseIds(Integer userId);
 
     boolean warehouseExists(Long warehouseId);
+
+    boolean isWarehouseActive(Long warehouseId);
 }
