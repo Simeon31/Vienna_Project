@@ -22,6 +22,8 @@ import {
 import type { Page } from '../../../types/page';
 import type { Product, ProductStats } from '../types';
 import styles from './ProductsPage.module.css';
+import { useAuth } from '../../auth/useAuth';
+import { canChangeWarehouses } from '../../auth/access';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 
@@ -45,6 +47,8 @@ function toActiveParam(filter: StatusFilter): boolean | undefined {
 }
 
 export default function ProductsPage() {
+    const { user } = useAuth();
+    const canEdit = user !== null && canChangeWarehouses(user);
     const [result, setResult] = useState<Page<Product> | null>(null);
     const [stats, setStats] = useState<ProductStats | null>(null);
     const [categories, setCategories] = useState<string[]>([]);
@@ -184,9 +188,11 @@ export default function ProductsPage() {
                 title="Product Management"
                 subtitle="Manage the product catalogue with dimensions and weight for storage and transport."
                 actions={
-                    <ButtonLink to="/products/new" variant="primary">
-                        + Add Product
-                    </ButtonLink>
+                    canEdit ? (
+                        <ButtonLink to="/products/new" variant="primary">
+                            + Add Product
+                        </ButtonLink>
+                    ) : undefined
                 }
             />
 
@@ -255,7 +261,7 @@ export default function ProductsPage() {
 
                 {result && result.items.length > 0 && (
                     <>
-                        <ProductTable products={result.items} onToggleActive={openStatusChange} />
+                        <ProductTable products={result.items} onToggleActive={openStatusChange} canEdit={canEdit} />
                         <Pagination
                             page={result.page}
                             totalPages={result.totalPages}

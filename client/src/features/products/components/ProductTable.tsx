@@ -10,11 +10,13 @@ interface ProductTableProps {
     products: Product[];
     /** Called when the user clicks Activate or Deactivate in a row. */
     onToggleActive: (product: Product) => void;
+    /** False hides Edit, Activate and Deactivate, e.g. for employees. */
+    canEdit: boolean;
 }
 
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-export default function ProductTable({ products, onToggleActive }: ProductTableProps) {
+export default function ProductTable({ products, onToggleActive, canEdit }: ProductTableProps) {
     return (
         <Table>
             <thead>
@@ -50,22 +52,24 @@ export default function ProductTable({ products, onToggleActive }: ProductTableP
                         </Badge>
                     </td>
                     <td>
-                        <div className={styles.actions}>
-                            <ButtonLink
-                                to={`/products/${product.id}/edit`}
-                                variant="text"
-                                aria-label={`Edit ${product.name}`}
-                            >
-                                Edit
-                            </ButtonLink>
-                            <Button
-                                variant="text"
-                                onClick={() => onToggleActive(product)}
-                                aria-label={`${product.active ? 'Deactivate' : 'Activate'} ${product.name}`}
-                            >
-                                {product.active ? 'Deactivate' : 'Activate'}
-                            </Button>
-                        </div>
+                        {canEdit && (
+                            <div className={styles.actions}>
+                                <ButtonLink
+                                    to={`/products/${product.id}/edit`}
+                                    variant="text"
+                                    aria-label={`Edit ${product.name}`}
+                                >
+                                    Edit
+                                </ButtonLink>
+                                <Button
+                                    variant="text"
+                                    onClick={() => onToggleActive(product)}
+                                    aria-label={`${product.active ? 'Deactivate' : 'Activate'} ${product.name}`}
+                                >
+                                    {product.active ? 'Deactivate' : 'Activate'}
+                                </Button>
+                            </div>
+                        )}
                     </td>
                 </tr>
             ))}
