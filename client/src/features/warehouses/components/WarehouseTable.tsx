@@ -12,9 +12,13 @@ interface WarehouseTableProps {
     warehouses: Warehouse[];
     /** Called when the user clicks Activate or Deactivate in a row. */
     onToggleActive: (warehouse: Warehouse) => void;
+    /** False hides Edit, Activate and Deactivate, e.g. for employees. */
+    canEdit: boolean;
 }
 
-export default function WarehouseTable({ warehouses, onToggleActive }: WarehouseTableProps) {
+
+
+export default function WarehouseTable({ warehouses, onToggleActive, canEdit }: WarehouseTableProps) {
     return (
         <Table>
             <thead>
@@ -70,20 +74,24 @@ export default function WarehouseTable({ warehouses, onToggleActive }: Warehouse
                                 >
                                     View Details
                                 </ButtonLink>
-                                <ButtonLink
-                                    to={`/warehouses/${warehouse.id}/edit`}
-                                    variant="text"
-                                    aria-label={`Edit ${warehouse.name}`}
-                                >
-                                    Edit
-                                </ButtonLink>
-                                <Button
-                                    variant="text"
-                                    onClick={() => onToggleActive(warehouse)}
-                                    aria-label={`${warehouse.active ? 'Deactivate' : 'Activate'} ${warehouse.name}`}
-                                >
-                                    {warehouse.active ? 'Deactivate' : 'Activate'}
-                                </Button>
+                                {canEdit && (
+                                    <>
+                                        <ButtonLink
+                                            to={`/warehouses/${warehouse.id}/edit`}
+                                            variant="text"
+                                            aria-label={`Edit ${warehouse.name}`}
+                                        >
+                                            Edit
+                                        </ButtonLink>
+                                        <Button
+                                            variant="text"
+                                            onClick={() => onToggleActive(warehouse)}
+                                            aria-label={`${warehouse.active ? 'Deactivate' : 'Activate'} ${warehouse.name}`}
+                                        >
+                                            {warehouse.active ? 'Deactivate' : 'Activate'}
+                                        </Button>
+                                    </>
+                                )}
                             </div>
                         </td>
                     </tr>
