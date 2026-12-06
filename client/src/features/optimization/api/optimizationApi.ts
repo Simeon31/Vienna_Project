@@ -1,4 +1,5 @@
 import type { OptimizationRun } from '../types';
+import { apiFetch } from '../../../api/apiFetch';
 
 /** Thrown when a decision is made on a run that was already accepted or rejected. */
 export class OptimizationRunNotPendingError extends Error {}
@@ -48,7 +49,7 @@ let currentRun: OptimizationRun | null = null;
 
 /** Calculates a new plan for all orders that wait for a warehouse (US 5.1). */
 export async function createOptimizationPlan(): Promise<OptimizationRun> {
-    const response = await fetch('/api/optimization/plan', { method: 'POST' });
+    const response = await apiFetch('/api/optimization/plan', { method: 'POST' });
 
     if (!response.ok) {
         throw new Error(`Failed to calculate the plan (${response.status})`);

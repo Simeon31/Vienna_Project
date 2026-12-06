@@ -7,6 +7,8 @@ import Button from '../../../components/ui/Button';
 import AssignmentTable from '../components/AssignmentTable';
 import UnmetOrderTable from '../components/UnmetOrderTable';
 import AcceptPlanDialog from '../components/AcceptPlanDialog';
+import { useAuth } from '../../auth/useAuth';
+import { canDecidePlans } from '../../auth/access';
 import {
     acceptOptimizationRun,
     createOptimizationPlan,
@@ -34,6 +36,8 @@ function describeStrategy(run: OptimizationRun): string {
 }
 
 export default function OptimizationReviewPage() {
+    const { user } = useAuth();
+    const canDecide = user !== null && canDecidePlans(user);
     const [run, setRun] = useState<OptimizationRun | null>(null);
     const [loaded, setLoaded] = useState(false);
     const [calculating, setCalculating] = useState(false);
@@ -113,9 +117,11 @@ export default function OptimizationReviewPage() {
                 title="Optimization & Recommendations"
                 subtitle="Review the recommended warehouse for each order before taking a decision."
                 actions={
-                    <Button variant="primary" onClick={handleCalculate} disabled={calculating}>
-                        {calculating ? 'Calculating…' : run ? 'Recalculate Plan' : 'Calculate Plan'}
-                    </Button>
+                    canDecide ? (
+                        <Button variant="primary" onClick={handleCalculate} disabled={calculating}>
+                            {calculating ? 'Calculating…' : run ? 'Recalculate Plan' : 'Calculate Plan'}
+                        </Button>
+                    ) : undefined
                 }
             />
 
@@ -169,7 +175,9 @@ export default function OptimizationReviewPage() {
 
                 {loaded && !run && (
                     <p className={styles.message}>
-                        No plan calculated yet. Use “Calculate Plan” to plan all orders that wait for a warehouse.
+                        {canDecide
+                            ? 'No plan calculated yet. Use “Calculate Plan” to plan all orders that wait for a warehouse.'
+                            : 'No plan calculated yet. A manager calculates and decides the plan.'}
                     </p>
                 )}
 
@@ -193,7 +201,7 @@ export default function OptimizationReviewPage() {
                 </div>
             )}
 
-            {run?.status === 'PENDING' && orderCount > 0 && (
+            {canDecide && run?.status === 'PENDING' && orderCount > 0 && (
                 <div className={styles.decision}>
                     <div className={styles.review} role="note">
                         <strong>Review required</strong>

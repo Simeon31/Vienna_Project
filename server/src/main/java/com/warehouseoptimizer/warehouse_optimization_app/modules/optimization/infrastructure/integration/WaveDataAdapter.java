@@ -16,7 +16,9 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.application.ports.out.WarehouseRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.Warehouse;
 import org.springframework.stereotype.Component;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.api.shared_interfaces.InventoryAvailability;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -34,15 +36,18 @@ public class WaveDataAdapter implements WaveDataProvider {
     private final StoreRepository storeRepository;
     private final WarehouseRepository warehouseRepository;
     private final ProductRepository productRepository;
+    private final InventoryAvailability inventoryAvailability;
 
     public WaveDataAdapter(GetEligibleOrdersUseCase eligibleOrders,
                            StoreRepository storeRepository,
                            WarehouseRepository warehouseRepository,
-                           ProductRepository productRepository) {
+                           ProductRepository productRepository,
+                           InventoryAvailability inventoryAvailability) {
         this.eligibleOrders = eligibleOrders;
         this.storeRepository = storeRepository;
         this.warehouseRepository = warehouseRepository;
         this.productRepository = productRepository;
+        this.inventoryAvailability = inventoryAvailability;
     }
 
     @Override
@@ -74,9 +79,20 @@ public class WaveDataAdapter implements WaveDataProvider {
 
     @Override
     public List<StockEntry> availableStock(Collection<Long> productIds, Collection<Long> warehouseIds) {
-        // Connected as soon as the inventory module offers stock with Long ids (PR #27).
-        // Until then every order of the wave ends up as "not enough stock".
-        return List.of();
+        // One query per product and warehouse, because the inventory module only offers single lookups so far.
+        // Fine for the demo; a list query in the inventory module would replace this loop.
+        List<StockEntry> stock = new ArrayList<>();
+        for (Long productId : productIds) {
+            for (Long warehouseId : warehouseIds) {
+                inventoryAvailability.findAvailability(productId, warehouseId)
+                        .filter(availability -> availability.availableQuantity() > 0)
+                        .ifPresent(availability -> stock.add(new StockEntry(
+                                availability.warehouseId(),
+                                availability.productId(),
+                                availability.availableQuantity())));
+            }
+        }
+        return stock;
     }
 
     private static WaveOrder toWaveOrder(Order order, Map<Long, Store> storeById, Map<Long, Double> weightByProduct) {
