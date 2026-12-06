@@ -54,6 +54,8 @@ public class WebSecurityConfig {
                         // Until there is a real login, the admin endpoints are open like the others
                         .requestMatchers("/api/admin/**").permitAll()
 
+                        .requestMatchers(HttpMethod.POST, "/api/optimization/waves")
+                        .hasRole("MANAGER")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
