@@ -9,7 +9,7 @@ export const SESSION_EXPIRED_EVENT = 'auth:session-expired';
 
 const METHODS_THAT_CHANGE_DATA = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
-function readCookie(name: string): string | null {
+export function readCookie(name: string): string | null {
     const cookie = document.cookie.split('; ').find((entry) => entry.startsWith(`${name}=`));
     return cookie ? decodeURIComponent(cookie.substring(name.length + 1)) : null;
 }
