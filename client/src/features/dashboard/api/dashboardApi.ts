@@ -1,18 +1,21 @@
 import type { AccountDistribution, DashboardStats, WarehouseCapacity } from '../types';
 import { getWarehouses } from '../../warehouses/api/warehousesApi';
 import { getCommittedPercent, getSampleUtilization, isNearCapacity } from '../../warehouses/capacity';
+import { getAccounts } from '../../accounts/api/accountsApi';
+import { EMPLOYEE_ROLE_ID, MANAGER_ROLE_ID } from '../../accounts/types';
 
-// Mock values until the accounts backend is available
-const MOCK_TOTAL_ACCOUNTS = 248;
-const MOCK_ACTIVE_ACCOUNTS = 221;
 
-export async function getDashboardStats(): Promise<DashboardStats> {
-    const warehouses = await getWarehouses();
+/** Key figures; account figures only when includeAccounts is true (admins). */
+export async function getDashboardStats(includeAccounts: boolean): Promise<DashboardStats> {
+    const [warehouses, accounts] = await Promise.all([
+        getWarehouses(),
+        includeAccounts ? getAccounts() : Promise.resolve(null),
+    ]);
     const activeWarehouses = warehouses.filter((warehouse) => warehouse.active);
 
     return {
-        totalAccounts: MOCK_TOTAL_ACCOUNTS,
-        activeAccounts: MOCK_ACTIVE_ACCOUNTS,
+        totalAccounts: accounts ? accounts.length : null,
+        activeAccounts: accounts ? accounts.filter((account) => account.active).length : null,
         totalWarehouses: warehouses.length,
         activeWarehouses: activeWarehouses.length,
         warehousesNearCapacity: warehouses.filter(isNearCapacity).length,
@@ -36,12 +39,12 @@ export async function getWarehouseCapacities(): Promise<WarehouseCapacity[]> {
         .sort((a, b) => getCommittedPercent(b) - getCommittedPercent(a));
 }
 
-// Mock values until the accounts backend is available
-const MOCK_ACCOUNT_DISTRIBUTION: AccountDistribution = {
-    managers: 48,
-    employees: 200,
-};
-
+/** Managers and employees among all accounts. Admins only. */
 export async function getAccountDistribution(): Promise<AccountDistribution> {
-    return MOCK_ACCOUNT_DISTRIBUTION;
+    const accounts = await getAccounts();
+
+    return {
+        managers: accounts.filter((account) => account.roleId === MANAGER_ROLE_ID).length,
+        employees: accounts.filter((account) => account.roleId === EMPLOYEE_ROLE_ID).length,
+    };
 }
