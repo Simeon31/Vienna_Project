@@ -10,13 +10,6 @@ import java.util.List;
 public class UserPermissionRepositoryAdapter implements UserPermissionRepository {
 
     private final UserPermissionJpaRepository userPermissionJpaRepository;
-<<<<<<< HEAD
-
-    public UserPermissionRepositoryAdapter(
-            UserPermissionJpaRepository userPermissionJpaRepository
-    ) {
-        this.userPermissionJpaRepository = userPermissionJpaRepository;
-=======
     private final PermissionJpaRepository permissionJpaRepository;
 
     public UserPermissionRepositoryAdapter(
@@ -25,7 +18,6 @@ public class UserPermissionRepositoryAdapter implements UserPermissionRepository
     ) {
         this.userPermissionJpaRepository = userPermissionJpaRepository;
         this.permissionJpaRepository = permissionJpaRepository;
->>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
     }
 
     @Override
@@ -39,8 +31,6 @@ public class UserPermissionRepositoryAdapter implements UserPermissionRepository
             userPermissionJpaRepository.save(entity);
         }
     }
-<<<<<<< HEAD
-=======
 
     @Override
     public List<String> findPermissionNames(Integer userId) {
@@ -53,5 +43,4 @@ public class UserPermissionRepositoryAdapter implements UserPermissionRepository
                 .sorted()
                 .toList();
     }
->>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
 }

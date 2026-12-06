@@ -13,8 +13,6 @@ import AddWarehousePage from './features/warehouses/pages/AddWarehousePage';
 import EditWarehousePage from './features/warehouses/pages/EditWarehousePage';
 import WarehouseDetailPage from './features/warehouses/pages/WarehouseDetailPage';
 import OptimizationReviewPage from './features/optimization/pages/OptimizationReviewPage';
-<<<<<<< HEAD
-=======
 import ProductsPage from './features/products/pages/ProductsPage';
 import AddProductPage from './features/products/pages/AddProductPage';
 import EditProductPage from './features/products/pages/EditProductPage';
@@ -23,7 +21,6 @@ import AddAccountPage from './features/accounts/pages/AddAccountPage';
 import EditAccountPage from './features/accounts/pages/EditAccountPage';
 import AccountAccessPage from './features/accounts/pages/AccountAccessPage';
 import AccountWarehousesPage from './features/accounts/pages/AccountWarehousesPage';
->>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
 
 export default function App() {
   return (
@@ -47,11 +44,6 @@ export default function App() {
               <Route path="inventory" element={<StorePage />} />
               <Route path="shipments" element={<ShipmentsPage />} />
               <Route path="optimization" element={<OptimizationReviewPage />} />
-<<<<<<< HEAD
-            <Route path="*" element={<h1>Page not found</h1>} />
-          </Route>
-        </Routes>
-=======
 
               {/* Admins only */}
               <Route
@@ -88,7 +80,6 @@ export default function App() {
             </Route>
           </Routes>
         </AuthProvider>
->>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
       </BrowserRouter>
   );
 }

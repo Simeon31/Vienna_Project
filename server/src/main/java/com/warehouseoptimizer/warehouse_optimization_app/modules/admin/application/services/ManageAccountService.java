@@ -65,18 +65,6 @@ public class ManageAccountService implements ManageAccountUseCase {
     }
 
     @Override
-<<<<<<< HEAD
-    public Account assignRole(Integer accountId, Integer roleId) {
-        Account account = getAccountOrThrow(accountId);
-
-        if (!roleRepository.existsById(roleId)) {
-            throw new Account.RoleNotFoundException(roleId);
-        }
-
-        account.assignRole(roleId);
-
-        return accountRepository.save(account);
-=======
     @Transactional
     public Account assignRole(Integer accountId, Integer roleId) {
         Account account = getAccountOrThrow(accountId);
@@ -98,7 +86,6 @@ public class ManageAccountService implements ManageAccountUseCase {
     @Override
     public Account getAccount(Integer accountId) {
         return getAccountOrThrow(accountId);
->>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
     }
 
     @Override
