@@ -12,3 +12,6 @@
     background: var(--color-surface);
     font-size: 0.875rem;
 }
+.field {
+    margin-top: var(--space-4);
+}
