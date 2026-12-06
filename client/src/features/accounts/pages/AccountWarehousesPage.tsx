@@ -24,8 +24,12 @@ export default function AccountWarehousesPage() {
     const [saving, setSaving] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
+    const canBeAssigned = account
+        ? account.roleId === EMPLOYEE_ROLE_ID || account.roleId === MANAGER_ROLE_ID
+        : false;
+
     useEffect(() => {
-        if (!account) return;
+        if (!account || !canBeAssigned) return;
         let ignore = false;
 
         Promise.all([getWarehouses(), getAssignedWarehouses(account.id)])
@@ -43,13 +47,19 @@ export default function AccountWarehousesPage() {
         return () => {
             ignore = true;
         };
-    }, [account]);
+    }, [account, canBeAssigned]);
 
-    const canBeAssigned = account ? account.roleId === EMPLOYEE_ROLE_ID || account.roleId === MANAGER_ROLE_ID : false;
+    const hasInvalidSelection =
+        selectedIds.length > 1 ||
+        (selectedIds.length > 0 &&
+            (!account?.active ||
+                selectedIds.some((id) =>
+                    !warehouses?.some((w) => w.id === id && w.active)
+                )));
 
     const toggle = (warehouseId: number) => {
         setSelectedIds((current) =>
-            current.includes(warehouseId) ? current.filter((x) => x !== warehouseId) : [...current, warehouseId],
+            current.includes(warehouseId) ? current.filter((x) => x !== warehouseId) : [warehouseId],
         );
     };
 
@@ -116,7 +126,7 @@ export default function AccountWarehousesPage() {
                                     <Button variant="secondary" onClick={() => navigate('/accounts')} disabled={saving}>
                                         Cancel
                                     </Button>
-                                    <Button type="submit" disabled={saving || !canBeAssigned || !warehouses}>
+                                    <Button type="submit" disabled={saving || !canBeAssigned || !warehouses || hasInvalidSelection}>
                                         {saving ? 'Saving…' : 'Save Warehouses'}
                                     </Button>
                                 </div>
@@ -149,6 +159,10 @@ export default function AccountWarehousesPage() {
                                                 <input
                                                     type="checkbox"
                                                     checked={selectedIds.includes(warehouse.id)}
+                                                    disabled={
+                                                        (!warehouse.active || !account.active) &&
+                                                        !selectedIds.includes(warehouse.id)
+                                                    }
                                                     onChange={() => toggle(warehouse.id)}
                                                 />
                                                 <span>
@@ -165,8 +179,8 @@ export default function AccountWarehousesPage() {
                             )}
 
                             <p className={styles.guidance}>
-                                Saving replaces the current assignment. If nothing is selected, the person is removed from all
-                                warehouses.
+                                Selecting another warehouse replaces the current selection.
+                                Saving without a selected warehouse removes the existing assignment.
                             </p>
 
                             {submitError && (

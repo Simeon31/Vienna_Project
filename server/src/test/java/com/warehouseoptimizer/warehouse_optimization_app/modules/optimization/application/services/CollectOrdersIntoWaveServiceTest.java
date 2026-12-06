@@ -141,6 +141,10 @@ class CollectOrdersIntoWaveServiceTest {
         public OptimizationWave save(OptimizationWave wave) {
             throw new AssertionError("Invalid waves must not be saved");
         }
+        @Override
+        public List<OptimizationWave> findAll() {
+            return List.of();
+        }
 
         @Override
         public Optional<OptimizationWave> findById(Long id) {

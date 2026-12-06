@@ -52,6 +52,12 @@ public class AuthController {
         return CurrentUserResponse.from(authentication);
     }
 
+    /** Hands out a fresh CSRF cookie (written by CsrfCookieFilter), e.g. before logging in after a logout. */
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf() {
+        return ResponseEntity.noContent().build();
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<String> handleFailedLogin(AuthenticationException ex) {
         // The same message for every failure, so nobody can find out which usernames exist

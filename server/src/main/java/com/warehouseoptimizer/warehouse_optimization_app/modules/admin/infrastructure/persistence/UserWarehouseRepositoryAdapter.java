@@ -20,6 +20,7 @@ public class UserWarehouseRepositoryAdapter implements UserWarehouseRepository {
     public void replaceWarehouses(Integer userId, List<Long> warehouseIds) {
 
         userWarehouseJpaRepository.deleteByUserId(userId);
+        userWarehouseJpaRepository.flush();
 
         for (Long warehouseId : warehouseIds) {
             UserWarehouseEntity entity = new UserWarehouseEntity(userId, warehouseId);
@@ -37,5 +38,10 @@ public class UserWarehouseRepositoryAdapter implements UserWarehouseRepository {
     @Override
     public boolean warehouseExists(Long warehouseId) {
         return userWarehouseJpaRepository.countWarehouses(warehouseId) > 0;
+    }
+
+    @Override
+    public boolean isWarehouseActive(Long warehouseId) {
+        return userWarehouseJpaRepository.countActiveWarehouses(warehouseId) > 0;
     }
 }

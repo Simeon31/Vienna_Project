@@ -70,14 +70,13 @@ public class WebSecurityConfig {
                 .csrf(csrf -> csrf
                         // The token travels in a cookie the frontend can read and sends back as X-XSRF-TOKEN
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                        // Nobody is logged in yet at this point, so there is no session to abuse
-                        .ignoringRequestMatchers("/api/auth/login"))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .cors(Customizer.withDefaults())
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(authorize -> authorize
                         // Open to everyone
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
@@ -91,12 +90,10 @@ public class WebSecurityConfig {
                         // Changing: only who is responsible for it
                         .requestMatchers("/api/warehouses/**", "/api/products/**", "/api/receive_shipment/**")
                         .hasAnyAuthority(ADMIN, WAREHOUSE_MANAGEMENT)
-                        .requestMatchers("/api/stores/**", "/api/orders/**")
+                        .requestMatchers("/api/stores/**", "/api/orders/**", "/api/inventory/**")
                         .hasAnyAuthority(ADMIN, STORE_BRANCH_MANAGEMENT)
                         .requestMatchers("/api/optimization/**").hasAnyRole("ADMIN", "MANAGER")
 
-                        .requestMatchers(HttpMethod.POST, "/api/optimization/waves")
-                        .hasRole("MANAGER")
                         .anyRequest().authenticated())
                 // 401 without the browser login prompt
                 .exceptionHandling(exceptions -> exceptions

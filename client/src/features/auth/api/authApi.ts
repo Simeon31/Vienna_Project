@@ -1,12 +1,18 @@
 import type { CurrentUser } from '../types';
-import { apiFetch } from '../../../api/apiFetch';
+import { apiFetch, readCookie } from '../../../api/apiFetch';
 
 export class InvalidCredentialsError extends Error {}
 
 export async function login(username: string, password: string): Promise<CurrentUser> {
+    // Get a fresh CSRF token first; after a logout the old cookie is gone
+    await fetch('/api/auth/csrf');
+
     const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': readCookie('XSRF-TOKEN') ?? '',
+        },
         body: JSON.stringify({ username, password }),
     });
 
