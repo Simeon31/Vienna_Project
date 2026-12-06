@@ -16,6 +16,8 @@ import { CRITICAL_THRESHOLD, WARNING_THRESHOLD, isNearCapacity } from '../capaci
 import type { Page } from '../../../types/page';
 import type { Warehouse, WarehouseStats } from '../types';
 import styles from './WarehousesPage.module.css';
+import { useAuth } from '../../auth/useAuth';
+import { canChangeWarehouses } from '../../auth/access';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 
@@ -36,6 +38,8 @@ function toActiveParam(filter: StatusFilter): boolean | undefined {
 }
 
 export default function WarehousesPage() {
+    const { user } = useAuth();
+    const canEdit = user !== null && canChangeWarehouses(user);
     const [result, setResult] = useState<Page<Warehouse> | null>(null);
     const [stats, setStats] = useState<WarehouseStats | null>(null);
     const [nearCapacity, setNearCapacity] = useState<number | null>(null);
@@ -127,9 +131,11 @@ export default function WarehousesPage() {
                 title="Warehouse Management"
                 subtitle="View and manage warehouses, monitor capacity and update warehouse information."
                 actions={
-                    <ButtonLink to="/warehouses/new" variant="primary">
-                        + Add Warehouse
-                    </ButtonLink>
+                    canEdit ? (
+                        <ButtonLink to="/warehouses/new" variant="primary">
+                            + Add Warehouse
+                        </ButtonLink>
+                    ) : undefined
                 }
             />
 
@@ -209,7 +215,7 @@ export default function WarehousesPage() {
 
                 {result && result.items.length > 0 && (
                     <>
-                        <WarehouseTable warehouses={result.items} onToggleActive={handleToggleActive} />
+                        <WarehouseTable warehouses={result.items} onToggleActive={handleToggleActive} canEdit={canEdit} />
                         <Pagination
                             page={result.page}
                             totalPages={result.totalPages}

@@ -5,6 +5,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.applicati
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.out.PermissionRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.out.RoleRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.out.UserPermissionRepository;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.domain.Account;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -33,7 +34,7 @@ public class AssignPermissionsService implements AssignPermissionsUseCase {
     public void assignPermissions(Integer accountId, List<String> permissionNames) {
 
         var account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+                .orElseThrow(() -> new Account.AccountNotFoundException(accountId));
 
         String roleName = roleRepository.findRoleNameById(account.getRoleId())
                 .orElseThrow(() -> new IllegalArgumentException("Role not found"));
@@ -57,5 +58,13 @@ public class AssignPermissionsService implements AssignPermissionsUseCase {
                 .toList();
 
         userPermissionRepository.replacePermissions(accountId, permissionIds);
+    }
+
+    @Override
+    public List<String> getPermissions(Integer accountId) {
+        accountRepository.findById(accountId)
+                .orElseThrow(() -> new Account.AccountNotFoundException(accountId));
+
+        return userPermissionRepository.findPermissionNames(accountId);
     }
 }

@@ -39,7 +39,6 @@ export default function AccountDistributionPanel() {
         <Card
             title="Account Distribution"
             subtitle="All registered Manager and Employee accounts"
-            footer={<span>Sample data until accounts are connected</span>}
         >
             {error && (
                 <p className={styles.message} role="alert">

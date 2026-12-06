@@ -4,7 +4,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.appli
 
 import java.util.Optional;
 
-/** Input port: what the inventory read use case offers its adapters. */
 public interface FindInventoryStockUseCase {
-    Optional<StockView> findStock(Long productId, String warehouseId);
+
+    Optional<StockView> findStock(Long productId, Long warehouseId);
 }

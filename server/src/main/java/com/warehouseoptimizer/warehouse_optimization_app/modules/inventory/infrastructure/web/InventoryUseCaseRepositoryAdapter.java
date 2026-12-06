@@ -64,8 +64,9 @@ public class InventoryUseCaseRepositoryAdapter {
 
     @GetMapping("/warehouses/{warehouseId}/products/{productId}")
     public ResponseEntity<StockView> findStock(
-            @PathVariable String warehouseId,
+            @PathVariable Long warehouseId,
             @PathVariable Long productId) {
-        return ResponseEntity.of(findInventoryStockUseCase.findStock(productId, warehouseId));
+        return ResponseEntity.of(
+                findInventoryStockUseCase.findStock(productId, warehouseId));
     }
 }
