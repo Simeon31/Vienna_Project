@@ -32,6 +32,12 @@ public class AssignWarehousesService implements AssignWarehousesUseCase {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new Account.AccountNotFoundException(accountId));
 
+        if (!account.isActive() && warehouseIds != null && !warehouseIds.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Cannot assign an inactive account to a warehouse"
+            );
+        }
+
         String roleName = roleRepository.findRoleNameById(account.getRoleId())
                 .orElseThrow(() -> new Account.RoleNotFoundException(account.getRoleId()));
 
@@ -45,15 +51,31 @@ public class AssignWarehousesService implements AssignWarehousesUseCase {
             throw new IllegalArgumentException("Warehouse list must not be null");
         }
 
-        List<Long> uniqueIds = warehouseIds.stream().distinct().toList();
+        if (warehouseIds.size() > 1) {
+            throw new IllegalArgumentException(
+                    "A user can only be assigned to one warehouse"
+            );
+        }
 
-        for (Long warehouseId : uniqueIds) {
+        if (warehouseIds.stream().anyMatch(id -> id == null)) {
+            throw new IllegalArgumentException("Warehouse ID must not be null");
+        }
+
+        for (Long warehouseId : warehouseIds) {
             if (!userWarehouseRepository.warehouseExists(warehouseId)) {
-                throw new IllegalArgumentException("Warehouse not found: " + warehouseId);
+                throw new IllegalArgumentException(
+                        "Warehouse not found: " + warehouseId
+                );
+            }
+
+            if (!userWarehouseRepository.isWarehouseActive(warehouseId)) {
+                throw new IllegalArgumentException(
+                        "Cannot assign users to an inactive warehouse"
+                );
             }
         }
 
-        userWarehouseRepository.replaceWarehouses(accountId, uniqueIds);
+        userWarehouseRepository.replaceWarehouses(accountId, warehouseIds);
     }
 
     @Override
