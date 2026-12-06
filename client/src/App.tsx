@@ -3,11 +3,13 @@ import AppLayout from './components/layout/AppLayout';
 import AuthProvider from './features/auth/AuthProvider';
 import RequireAuth from './features/auth/components/RequireAuth';
 import RequirePermission from './features/auth/components/RequirePermission';
-import { canChangeWarehouses, canManageAccounts } from './features/auth/access';
+import { canChangeStores, canChangeWarehouses, canManageAccounts } from './features/auth/access';
 import LoginPage from './features/auth/pages/LoginPage';
 import DashboardPage from './features/dashboard/pages/DashboardPage';
 import WarehousesPage from './features/warehouses/pages/WarehousesPage';
 import StorePage from './features/inventory/pages/StorePage.tsx';
+import AddStorePage from './features/inventory/pages/AddStorePage';
+import EditStorePage from './features/inventory/pages/EditStorePage';
 import ShipmentsPage from './features/shipments/pages/ShipmentsPage';
 import AddWarehousePage from './features/warehouses/pages/AddWarehousePage';
 import EditWarehousePage from './features/warehouses/pages/EditWarehousePage';
@@ -74,6 +76,19 @@ export default function App() {
                 <Route path="warehouses/:id/edit" element={<EditWarehousePage />} />
                 <Route path="products/new" element={<AddProductPage />} />
                 <Route path="products/:id/edit" element={<EditProductPage />} />
+              </Route>
+
+              {/* Admins and managers with store access */}
+              <Route
+                  element={
+                    <RequirePermission
+                        allowed={canChangeStores}
+                        message="Only admins and store managers can change stores."
+                    />
+                  }
+              >
+                <Route path="inventory/new" element={<AddStorePage />} />
+                <Route path="inventory/:id/edit" element={<EditStorePage />} />
               </Route>
 
               <Route path="*" element={<h1>Page not found</h1>} />

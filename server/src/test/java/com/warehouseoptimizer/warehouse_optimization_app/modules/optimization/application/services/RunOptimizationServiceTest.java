@@ -27,7 +27,7 @@ class RunOptimizationServiceTest {
                 List.of(VIENNA),
                 List.of(new StockEntry(VIENNA.warehouseId(), MILK, 10)));
 
-        OptimizationPlan plan = new RunOptimizationService(data, 0.10).createPlan();
+        OptimizationPlan plan = new RunOptimizationService(data, 0.20, 0.10).createPlan();
 
         assertEquals(1, plan.assignments().size());
         assertEquals("Store Favoriten", plan.assignments().get(0).storeName());
@@ -43,7 +43,7 @@ class RunOptimizationServiceTest {
                 List.of(VIENNA),
                 List.of(new StockEntry(VIENNA.warehouseId(), MILK, 10)));
 
-        OptimizationPlan plan = new RunOptimizationService(data, 0.10).createPlan();
+        OptimizationPlan plan = new RunOptimizationService(data, 0.20, 0.10).createPlan();
 
         assertTrue(plan.assignments().isEmpty());
         assertEquals("Store Favoriten", plan.unmetOrders().get(0).storeName());
@@ -53,7 +53,7 @@ class RunOptimizationServiceTest {
     void anEmptyWaveDoesNotAskTheInventory() {
         FakeWaveData data = new FakeWaveData(List.of(), List.of(VIENNA), List.of());
 
-        OptimizationPlan plan = new RunOptimizationService(data, 0.10).createPlan();
+        OptimizationPlan plan = new RunOptimizationService(data, 0.20, 0.10).createPlan();
 
         assertTrue(plan.assignments().isEmpty());
         assertEquals(0, data.stockRequests);

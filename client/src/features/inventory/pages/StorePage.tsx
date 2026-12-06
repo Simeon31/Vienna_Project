@@ -1,154 +1,127 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import PageHeader from '../../../components/ui/PageHeader';
 import Button from '../../../components/ui/Button';
+import ButtonLink from '../../../components/ui/ButtonLink';
 import Table from '../../../components/ui/Table';
+import Snackbar from '../../../components/ui/Snackbar';
+import { useSnackbar } from '../../../hooks/useSnackbar';
+import { useAuth } from '../../auth/useAuth';
+import { canChangeStores } from '../../auth/access';
+import { getWarehouses } from '../../warehouses/api/warehousesApi';
+import type { Warehouse } from '../../warehouses/types';
+import { deleteStore, getStores, StoreInUseError, StoreNotFoundError } from '../api/storeAPI';
+import { STORE_MESSAGES, type StoreNoticeState } from '../storeMessages';
 import type { Store } from '../types';
 import styles from './StorePage.module.css';
 
-type StoreRecord = Store & {
-    deleted: boolean;
-};
-
-type StoreForm = Omit<Store, 'id'>;
-type StoreModalMode = 'creating' | 'editing' | 'viewing' | null;
-
-const initialStores: StoreRecord[] = [
-    {
-        id: 1,
-        name: 'Central Market',
-        address: '12 Ringstrasse',
-        city: 'Vienna',
-        warehouseID: 101,
-        capacity: 850,
-        deleted: false,
-    },
-    {
-        id: 2,
-        name: 'West End Grocers',
-        address: '45 Mariahilfer Strasse',
-        city: 'Vienna',
-        warehouseID: 102,
-        capacity: 620,
-        deleted: false,
-    },
-    {
-        id: 3,
-        name: 'North Point Store',
-        address: '8 Prager Strasse',
-        city: 'Vienna',
-        warehouseID: 103,
-        capacity: 410,
-        deleted: true,
-    },
-];
-
-const warehouseOptions = [
-    { id: 101, name: 'Warehouse 101' },
-    { id: 102, name: 'Warehouse 102' },
-    { id: 103, name: 'Warehouse 103' },
-];
-
-const emptyForm: StoreForm = {
-    name: '',
-    address: '',
-    city: '',
-    warehouseID: 0,
-    capacity: 0,
-};
-
 export default function StorePage() {
-    const [stores, setStores] = useState<StoreRecord[]>(initialStores);
+    const { user } = useAuth();
+    const canEdit = user !== null && canChangeStores(user);
+    const [stores, setStores] = useState<Store[] | null>(null);
+    const [storesLoadError, setStoresLoadError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
-    const [showDeleted, setShowDeleted] = useState(false);
-    const [form, setForm] = useState<StoreForm>(emptyForm);
-    const [editingId, setEditingId] = useState<number | null>(null);
-    const [selectedStore, setSelectedStore] = useState<StoreRecord | null>(null);
-    const [storeModalMode, setStoreModalMode] = useState<StoreModalMode>(null);
-    const [deletingStore, setDeletingStore] = useState<StoreRecord | null>(null);
+    const [viewingStore, setViewingStore] = useState<Store | null>(null);
+    const [deletingStore, setDeletingStore] = useState<Store | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [warehouses, setWarehouses] = useState<Warehouse[] | null>(null);
+    const snackbar = useSnackbar(STORE_MESSAGES);
+    const showSnackbar = snackbar.show;
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    // The add and edit pages come back here with a message to show
+    useEffect(() => {
+        const notice = (location.state as StoreNoticeState | null)?.snackbar;
+        if (!notice) return;
+
+        showSnackbar(notice.key, notice.detail);
+        // Forget it, so a page refresh or going back doesn't show it again
+        navigate(location.pathname, { replace: true, state: null });
+    }, [location.state, location.pathname, navigate, showSnackbar]);
+
+    useEffect(() => {
+        let ignore = false;
+
+        getStores()
+            .then((loaded) => {
+                if (!ignore) setStores(loaded);
+            })
+            .catch((caught) => {
+                console.error('Loading stores failed:', caught);
+                if (ignore) return;
+                setStoresLoadError('The stores could not be loaded.');
+                showSnackbar('loadFailed');
+            });
+
+        // Only for showing warehouse names, so a failure just leaves the ids visible
+        getWarehouses()
+            .then((loaded) => {
+                if (!ignore) setWarehouses(loaded);
+            })
+            .catch((caught) => console.error('Loading warehouses failed:', caught));
+
+        return () => {
+            ignore = true;
+        };
+    }, [showSnackbar]);
+
+    const warehouseNames = useMemo(
+        () => new Map((warehouses ?? []).map((warehouse) => [String(warehouse.id), warehouse.name])),
+        [warehouses],
+    );
+
+    /** The warehouse's name, or its ID while loading or when it no longer exists. */
+    const warehouseLabel = (warehouseId: string) =>
+        warehouseNames.get(warehouseId) ?? `Warehouse #${warehouseId}`;
 
     const visibleStores = useMemo(() => {
         const query = search.trim().toLowerCase();
+        if (!stores) return [];
+        if (!query) return stores;
 
-        return stores.filter((store) => {
-            if (store.deleted !== showDeleted) return false;
-            if (!query) return true;
-
-            return [store.name, store.address, store.city, String(store.warehouseID)]
+        return stores.filter((store) =>
+            [store.name, store.address, store.city, warehouseNames.get(store.warehouseId) ?? '', store.warehouseId]
                 .join(' ')
                 .toLowerCase()
-                .includes(query);
-        });
-    }, [search, showDeleted, stores]);
-
-    const resetForm = () => {
-        setForm(emptyForm);
-        setEditingId(null);
-        setSelectedStore(null);
-        setStoreModalMode(null);
-    };
-
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!form.name.trim() || !form.address.trim() || !form.city.trim()) return;
-
-        if (editingId !== null) {
-            setStores((current) =>
-                current.map((store) =>
-                    store.id === editingId ? { ...store, ...form, deleted: false } : store,
-                ),
-            );
-        } else {
-            setStores((current) => [
-                ...current,
-                {
-                    ...form,
-                    id: Math.max(0, ...current.map((store) => store.id)) + 1,
-                    deleted: false,
-                },
-            ]);
-        }
-
-        resetForm();
-        setShowDeleted(false);
-    };
-
-    const startEditing = (store: StoreRecord) => {
-        setEditingId(store.id);
-        setForm({
-            name: store.name,
-            address: store.address,
-            city: store.city,
-            warehouseID: store.warehouseID,
-            capacity: store.capacity,
-        });
-        setShowDeleted(false);
-        setSelectedStore(store);
-        setStoreModalMode('editing');
-    };
-
-    const openCreateForm = () => {
-        setForm(emptyForm);
-        setEditingId(null);
-        setSelectedStore(null);
-        setStoreModalMode('creating');
-    };
-
-    const restoreStore = (id: number) => {
-        setStores((current) =>
-            current.map((store) => (store.id === id ? { ...store, deleted: false } : store)),
+                .includes(query),
         );
+    }, [search, stores, warehouseNames]);
+
+    const closeDeleteDialog = () => {
+        if (deleting) return;
+        setDeletingStore(null);
+        setDeleteError(null);
     };
 
-    const confirmDelete = () => {
+    const confirmDelete = async () => {
         if (!deletingStore) return;
 
-        setStores((current) =>
-            current.map((store) =>
-                store.id === deletingStore.id ? { ...store, deleted: true } : store,
-            ),
-        );
-        setDeletingStore(null);
+        setDeleting(true);
+        setDeleteError(null);
+        try {
+            await deleteStore(deletingStore.id);
+            setStores((current) => (current ?? []).filter((store) => store.id !== deletingStore.id));
+            setDeleting(false);
+            setDeletingStore(null);
+            showSnackbar('deleted', deletingStore.name);
+        } catch (caught) {
+            setDeleting(false);
+            if (caught instanceof StoreNotFoundError) {
+                // Someone else already deleted it, so drop it from the list and close the dialog
+                setStores((current) => (current ?? []).filter((store) => store.id !== deletingStore.id));
+                setDeletingStore(null);
+                showSnackbar('alreadyDeleted', deletingStore.name);
+                return;
+            }
+            if (caught instanceof StoreInUseError) {
+                setDeleteError(caught.message);
+                return;
+            }
+            console.error('Deleting the store failed:', caught);
+            setDeleteError('The store could not be deleted. Please try again.');
+        }
     };
 
     return (
@@ -156,14 +129,20 @@ export default function StorePage() {
             <PageHeader
                 title="Store Management"
                 subtitle="Add and manage store locations."
-                actions={<Button onClick={openCreateForm}>+ New store</Button>}
+                actions={
+                    canEdit ? (
+                        <ButtonLink to="/inventory/new" variant="primary">
+                            + Add Store
+                        </ButtonLink>
+                    ) : undefined
+                }
             />
 
             <section className={styles.tableCard} aria-labelledby="store-list-title">
                 <div className={styles.toolbar}>
                     <div>
                         <h2 id="store-list-title">Stores</h2>
-                        <p>{visibleStores.length} {showDeleted ? 'deleted' : 'active'} records</p>
+                        <p>{stores === null ? 'Loading...' : `${visibleStores.length} records`}</p>
                     </div>
                     <div className={styles.filters}>
                         <label className={styles.searchLabel}>
@@ -175,14 +154,6 @@ export default function StorePage() {
                                 placeholder="Search stores..."
                             />
                         </label>
-                        <label className={styles.checkbox}>
-                            <input
-                                type="checkbox"
-                                checked={showDeleted}
-                                onChange={(event) => setShowDeleted(event.target.checked)}
-                            />
-                            Show deleted
-                        </label>
                     </div>
                 </div>
 
@@ -193,7 +164,7 @@ export default function StorePage() {
                                 <th>Store</th>
                                 <th>Location</th>
                                 <th>Warehouse</th>
-                                <th>Capacity</th>
+                                <th>Capacity (m³)</th>
                                 <th><span className={styles.visuallyHidden}>Actions</span></th>
                             </tr>
                         </thead>
@@ -202,53 +173,46 @@ export default function StorePage() {
                                 <tr key={store.id}>
                                     <td>
                                         <strong>{store.name}</strong>
-                                        <span className={styles.recordId}>ID {store.id}</span>
                                     </td>
                                     <td>{store.address}, {store.city}</td>
-                                    <td>{store.warehouseID}</td>
-                                    <td>{store.capacity.toLocaleString()}</td>
+                                    <td>{warehouseLabel(store.warehouseId)}</td>
+                                    <td>{store.capacityM3.toLocaleString()}</td>
                                     <td>
                                         <div className={styles.actions}>
-                                            <Button
-                                                variant="text"
-                                                onClick={() => {
-                                                    setSelectedStore(store);
-                                                    setStoreModalMode('viewing');
-                                                }}
-                                            >
+                                            <Button variant="text" onClick={() => setViewingStore(store)}>
                                                 View
                                             </Button>
-                                            {!store.deleted && (
-                                                <Button variant="text" onClick={() => startEditing(store)}>
-                                                    Edit
-                                                </Button>
+                                            {canEdit && (
+                                                <>
+                                                    <ButtonLink variant="text" to={`/inventory/${store.id}/edit`}>
+                                                        Edit
+                                                    </ButtonLink>
+                                                    <Button variant="text" onClick={() => setDeletingStore(store)}>
+                                                        Delete
+                                                    </Button>
+                                                </>
                                             )}
-                                            <Button
-                                                variant="text"
-                                                onClick={() =>
-                                                    store.deleted
-                                                        ? restoreStore(store.id)
-                                                        : setDeletingStore(store)
-                                                }
-                                            >
-                                                {store.deleted ? 'Restore' : 'Delete'}
-                                            </Button>
                                         </div>
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </Table>
-                    {visibleStores.length === 0 && (
-                        <p className={styles.emptyState}>No stores match your search.</p>
+                    {storesLoadError && (
+                        <p className={styles.emptyState} role="alert">{storesLoadError}</p>
+                    )}
+                    {stores !== null && visibleStores.length === 0 && (
+                        <p className={styles.emptyState}>
+                            {stores.length === 0 ? 'No stores yet.' : 'No stores match your search.'}
+                        </p>
                     )}
                 </div>
             </section>
 
-            {storeModalMode && (
-                <div className={styles.modalBackdrop} role="presentation" onClick={resetForm}>
+            {viewingStore && (
+                <div className={styles.modalBackdrop} role="presentation" onClick={() => setViewingStore(null)}>
                     <section
-                        className={`${styles.modal} ${storeModalMode === 'viewing' ? '' : styles.formModal}`}
+                        className={styles.modal}
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="store-modal-title"
@@ -256,107 +220,34 @@ export default function StorePage() {
                     >
                         <div className={styles.sectionHeader}>
                             <div>
-                                <h2 id="store-modal-title">
-                                    {storeModalMode === 'viewing'
-                                        ? selectedStore?.name
-                                        : editingId === null
-                                          ? 'Add a store'
-                                          : 'Update store'}
-                                </h2>
-                                <p>
-                                    {storeModalMode === 'viewing'
-                                        ? 'Store details'
-                                        : 'Enter the store details below.'}
-                                </p>
+                                <h2 id="store-modal-title">{viewingStore.name}</h2>
+                                <p>Store details</p>
                             </div>
-                            <button className={styles.closeButton} type="button" onClick={resetForm} aria-label="Close store dialog">
+                            <button
+                                className={styles.closeButton}
+                                type="button"
+                                onClick={() => setViewingStore(null)}
+                                aria-label="Close store details"
+                            >
                                 ×
                             </button>
                         </div>
-                        {storeModalMode === 'viewing' && selectedStore ? (
-                            <dl className={styles.details}>
-                                <div><dt>Address</dt><dd>{selectedStore.address}</dd></div>
-                                <div><dt>City</dt><dd>{selectedStore.city}</dd></div>
-                                <div><dt>Warehouse</dt><dd>{selectedStore.warehouseID}</dd></div>
-                                <div><dt>Capacity</dt><dd>{selectedStore.capacity.toLocaleString()}</dd></div>
-                                <div><dt>Status</dt><dd>{selectedStore.deleted ? 'Deleted' : 'Active'}</dd></div>
-                            </dl>
-                        ) : (
-                            <form className={styles.form} onSubmit={handleSubmit}>
-                            <label>
-                                Store name
-                                <input
-                                    required
-                                    value={form.name}
-                                    onChange={(event) => setForm({ ...form, name: event.target.value })}
-                                    placeholder="e.g. Central Market"
-                                />
-                            </label>
-                            <label>
-                                Address
-                                <input
-                                    required
-                                    value={form.address}
-                                    onChange={(event) => setForm({ ...form, address: event.target.value })}
-                                    placeholder="Street and number"
-                                />
-                            </label>
-                            <label>
-                                City
-                                <input
-                                    required
-                                    value={form.city}
-                                    onChange={(event) => setForm({ ...form, city: event.target.value })}
-                                    placeholder="e.g. Vienna"
-                                />
-                            </label>
-                            <label>
-                                Warehouse
-                                <select
-                                    required
-                                    value={form.warehouseID || ''}
-                                    onChange={(event) =>
-                                        setForm({ ...form, warehouseID: Number(event.target.value) })
-                                    }
-                                >
-                                    <option value="" disabled>
-                                        Select warehouse
-                                    </option>
-                                    {warehouseOptions.map((warehouse) => (
-                                        <option key={warehouse.id} value={warehouse.id}>
-                                            {warehouse.name} ({warehouse.id})
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label>
-                                Capacity
-                                <input
-                                    required
-                                    min="0"
-                                    type="number"
-                                    value={form.capacity || ''}
-                                    onChange={(event) =>
-                                        setForm({ ...form, capacity: Number(event.target.value) })
-                                    }
-                                />
-                            </label>
-                                <div className={styles.modalActions}>
-                                    <Button variant="secondary" onClick={resetForm}>
-                                        Cancel
-                                    </Button>
-                                    <Button type="submit">
-                                        {editingId === null ? 'Add store' : 'Save changes'}
-                                    </Button>
-                                </div>
-                            </form>
-                        )}
+                        <dl className={styles.details}>
+                            <div><dt>Address</dt><dd>{viewingStore.address}</dd></div>
+                            <div><dt>City</dt><dd>{viewingStore.city}</dd></div>
+                            <div><dt>Warehouse</dt><dd>{warehouseLabel(viewingStore.warehouseId)}</dd></div>
+                            <div><dt>Capacity</dt><dd>{viewingStore.capacityM3.toLocaleString()} m³</dd></div>
+                            <div>
+                                <dt>Coordinates</dt>
+                                <dd>{viewingStore.latitude}, {viewingStore.longitude}</dd>
+                            </div>
+                        </dl>
                     </section>
                 </div>
             )}
 
             {deletingStore && (
-                <div className={styles.modalBackdrop} role="presentation" onClick={() => setDeletingStore(null)}>
+                <div className={styles.modalBackdrop} role="presentation" onClick={closeDeleteDialog}>
                     <section
                         className={styles.modal}
                         role="alertdialog"
@@ -369,29 +260,36 @@ export default function StorePage() {
                             <div>
                                 <h2 id="delete-store-title">Delete store?</h2>
                                 <p id="delete-store-description">
-                                    This will hide <strong>{deletingStore.name}</strong> from the active stores list.
+                                    This permanently deletes <strong>{deletingStore.name}</strong>. It cannot be undone.
                                 </p>
                             </div>
                             <button
                                 className={styles.closeButton}
                                 type="button"
-                                onClick={() => setDeletingStore(null)}
+                                onClick={closeDeleteDialog}
                                 aria-label="Close delete confirmation"
                             >
                                 ×
                             </button>
                         </div>
+                        {deleteError && (
+                            <p className={styles.submitError} role="alert">{deleteError}</p>
+                        )}
                         <div className={styles.modalActions}>
-                            <Button variant="secondary" onClick={() => setDeletingStore(null)}>
-                                Cancel
+                            <Button variant="secondary" onClick={closeDeleteDialog} disabled={deleting}>
+                                {deleteError ? 'Close' : 'Cancel'}
                             </Button>
-                            <Button variant="danger" onClick={confirmDelete}>
-                                Delete store
-                            </Button>
+                            {!deleteError && (
+                                <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
+                                    {deleting ? 'Deleting...' : 'Delete store'}
+                                </Button>
+                            )}
                         </div>
                     </section>
                 </div>
             )}
+
+            <Snackbar {...snackbar.props} />
         </>
     );
 }

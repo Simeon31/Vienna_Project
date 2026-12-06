@@ -9,3 +9,14 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+/* The "€172.38 + €1.00 =" part before the total */
+.breakdown {
+    color: var(--color-text-muted);
+}
+
+.note {
+    margin: var(--space-3) 0 0;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}

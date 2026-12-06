@@ -8,23 +8,52 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TransportCostTest {
 
     private static final double PRECISION = 1e-9;
+    private static final TransportRates RATES = new TransportRates(0.20, 0.10);
 
     @Test
-    void costIsDistanceTimesTonnesTimesRate() {
-        // 100 km × 2 t × 0.10 €/tkm = 20 €
-        assertEquals(20.0, TransportCost.of(100, 2000, 0.10), PRECISION);
+    void distanceCostIsDistanceTimesRatePerKm() {
+        // 100 km × 0.20 €/km = 20 €
+        assertEquals(20.0, TransportCost.distanceCost(100, RATES), PRECISION);
     }
 
     @Test
-    void doubleTheWeightCostsDoubleAsMuch() {
-        double light = TransportCost.of(50, 500, 0.10);
-        double heavy = TransportCost.of(50, 1000, 0.10);
+    void weightCostIsDistanceTimesTonnesTimesRate() {
+        // 100 km × 2 t × 0.10 €/tkm = 20 €
+        assertEquals(20.0, TransportCost.weightCost(100, 2000, RATES), PRECISION);
+    }
+
+    @Test
+    void costIsDistanceCostPlusWeightCost() {
+        // 100 km × 0.20 €/km + 100 km × 2 t × 0.10 €/tkm = 20 € + 20 €
+        assertEquals(40.0, TransportCost.of(100, 2000, RATES), PRECISION);
+    }
+
+    @Test
+    void aLightOrderStillPaysForTheDistance() {
+        // 861.9 km with 11.6 kg: 172.38 € + 1.00 € (rounded to cents)
+        assertEquals(172.38, TransportCost.distanceCost(861.9, RATES), PRECISION);
+        assertEquals(1.00, TransportCost.weightCost(861.9, 11.6, RATES), PRECISION);
+        assertEquals(173.38, TransportCost.of(861.9, 11.6, RATES), PRECISION);
+    }
+
+    @Test
+    void doubleTheWeightDoublesOnlyTheWeightCost() {
+        double light = TransportCost.weightCost(50, 500, RATES);
+        double heavy = TransportCost.weightCost(50, 1000, RATES);
 
         assertEquals(2 * light, heavy, PRECISION);
+        assertEquals(TransportCost.distanceCost(50, RATES), TransportCost.of(50, 1000, RATES) - heavy, PRECISION);
+    }
+
+    @Test
+    void negativeRatesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new TransportRates(-0.01, 0.10));
+        assertThrows(IllegalArgumentException.class, () -> new TransportRates(0.20, -0.01));
     }
 
     @Test

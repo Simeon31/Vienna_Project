@@ -11,14 +11,22 @@ export const RUN_STATUS: Record<RunStatus, { label: string; variant: BadgeVarian
 const euroFormat = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'EUR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
 });
 
 const kmFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
-/** Formats an amount as whole euros, e.g. "€1,250". */
+/** Formats an amount in euros with cents, e.g. "€1,250.40". */
 export function formatEuro(amount: number): string {
     return euroFormat.format(amount);
+}
+
+const kgFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+
+/** Formats a weight, e.g. "11.6 kg" or "1,250 kg". */
+export function formatKg(weight: number): string {
+    return `${kgFormat.format(weight)} kg`;
 }
 
 /** Formats a distance, e.g. "31 km" or "6.4 km". */

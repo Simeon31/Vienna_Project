@@ -10,12 +10,17 @@ interface PlanResponse {
     strategy: 'BASELINE' | 'MILP';
     baselineCost: number;
     optimizedCost: number;
+    costPerKm: number;
+    costPerTonneKm: number;
     assignments: {
         orderId: number;
         storeName: string;
         warehouseId: number;
         warehouseName: string;
         distanceKm: number;
+        weightKg: number;
+        distanceCost: number;
+        weightCost: number;
         transportCost: number;
     }[];
     unmetOrders: { orderId: number; storeName: string; reason: string }[];
@@ -32,6 +37,8 @@ function toRun(plan: PlanResponse): OptimizationRun {
         strategy: plan.strategy,
         baselineCost: plan.baselineCost,
         optimizedCost: plan.optimizedCost,
+        costPerKm: plan.costPerKm,
+        costPerTonneKm: plan.costPerTonneKm,
         status: 'PENDING',
         decidedAt: null,
         rejectionReason: null,

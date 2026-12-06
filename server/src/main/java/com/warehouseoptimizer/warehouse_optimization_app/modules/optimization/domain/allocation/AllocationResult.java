@@ -12,11 +12,22 @@ public record AllocationResult(String strategy, List<Allocation> allocations, Li
 
     /** Sum of the transport costs of all allocations. Calculated, not stored. */
     public double totalCost() {
-        return allocations.stream().mapToDouble(Allocation::transportCost).sum();
+        return TransportCost.toCents(allocations.stream().mapToDouble(Allocation::transportCost).sum());
     }
 
-    /** One whole order supplied by one warehouse. */
-    public record Allocation(Long orderId, Long warehouseId, double distanceKm, double transportCost) {
+    /** One whole order supplied by one warehouse, with its transport cost split into its two parts. */
+    public record Allocation(
+            Long orderId,
+            Long warehouseId,
+            double distanceKm,
+            double weightKg,
+            double distanceCost,
+            double weightCost) {
+
+        /** Distance cost plus weight cost. */
+        public double transportCost() {
+            return TransportCost.toCents(distanceCost + weightCost);
+        }
     }
 
     /** An order no warehouse can supply in this wave. It stays pending for the next one. */

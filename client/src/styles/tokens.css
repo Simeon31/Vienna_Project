@@ -32,6 +32,12 @@
     --color-neutral-bg: #e6e6e6;
     --color-neutral-text: #111111;
 
+    /* Snackbar (both pass WCAG AA contrast with white text) */
+    --color-snackbar-success-bg: #1e7b34;
+    --color-snackbar-success-text: #ffffff;
+    --color-snackbar-error-bg: #8b1a1a;
+    --color-snackbar-error-text: #ffffff;
+
     /* Charts */
     --color-chart-1: #333333;
     --color-chart-2: #9a9a9a;

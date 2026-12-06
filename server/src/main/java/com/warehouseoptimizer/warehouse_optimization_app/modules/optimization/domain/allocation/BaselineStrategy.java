@@ -57,8 +57,14 @@ public final class BaselineStrategy implements AllocationStrategy {
                     remaining.merge(new StockKey(warehouse.warehouseId(), productId), -quantity, Integer::sum));
 
             double distance = TransportCost.distanceKm(warehouse, order);
-            double cost = TransportCost.of(distance, order.totalWeightKg(), input.costPerTonneKm());
-            allocations.add(new Allocation(order.orderId(), warehouse.warehouseId(), distance, cost));
+            double weightKg = order.totalWeightKg();
+            allocations.add(new Allocation(
+                    order.orderId(),
+                    warehouse.warehouseId(),
+                    distance,
+                    weightKg,
+                    TransportCost.distanceCost(distance, input.rates()),
+                    TransportCost.weightCost(distance, weightKg, input.rates())));
         }
 
         return new AllocationResult(name(), allocations, unmet);

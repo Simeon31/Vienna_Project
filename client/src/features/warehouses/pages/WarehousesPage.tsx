@@ -31,10 +31,9 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 const PAGE_SIZE = 5;
 const SEARCH_DELAY_MS = 300;
 
-function toActiveParam(filter: StatusFilter): boolean | undefined {
-    if (filter === 'active') return true;
-    if (filter === 'inactive') return false;
-    return undefined;
+/** Inactive warehouses only show under 'Inactive'; 'All' lists the active ones. */
+function toActiveParam(filter: StatusFilter): boolean {
+    return filter !== 'inactive';
 }
 
 export default function WarehousesPage() {
@@ -209,7 +208,11 @@ export default function WarehousesPage() {
 
                 {result && result.totalItems === 0 && (
                     <p className={styles.message}>
-                        {filtering ? 'No warehouses match your search or filters.' : 'No warehouses yet. Add the first one.'}
+                        {filtering
+                            ? 'No warehouses match your search or filters.'
+                            : stats && stats.total > 0
+                              ? 'No active warehouses. Deactivated ones are listed under Inactive.'
+                              : 'No warehouses yet. Add the first one.'}
                     </p>
                 )}
 

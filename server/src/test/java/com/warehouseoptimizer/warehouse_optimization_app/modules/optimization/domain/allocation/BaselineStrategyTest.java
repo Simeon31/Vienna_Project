@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BaselineStrategyTest {
 
-    private static final double RATE = 0.10;
+    private static final TransportRates RATES = new TransportRates(0.20, 0.10);
     private static final long MILK = 1L;
     private static final long WATER = 2L;
 
@@ -90,14 +90,17 @@ class BaselineStrategyTest {
     }
 
     @Test
-    void costIsDistanceTimesWeightTimesRate() {
+    void costIsSplitIntoDistanceCostAndWeightCost() {
         OrderDemand order = order(10L, line(MILK, 5));
-        AllocationResult result = baseline.allocate(input(List.of(order), List.of(stock(VIENNA, MILK, 10))));
+        AllocationResult result = baseline.allocate(input(List.of(order), List.of(stock(LINZ, MILK, 10))));
 
         Allocation allocation = result.allocations().get(0);
-        double expected = TransportCost.of(allocation.distanceKm(), order.totalWeightKg(), RATE);
-        assertEquals(expected, allocation.transportCost(), 1e-9);
-        assertEquals(expected, result.totalCost(), 1e-9);
+        double distance = allocation.distanceKm();
+        assertEquals(order.totalWeightKg(), allocation.weightKg(), 1e-9);
+        assertEquals(TransportCost.distanceCost(distance, RATES), allocation.distanceCost(), 1e-9);
+        assertEquals(TransportCost.weightCost(distance, order.totalWeightKg(), RATES), allocation.weightCost(), 1e-9);
+        assertEquals(allocation.distanceCost() + allocation.weightCost(), allocation.transportCost(), 1e-9);
+        assertEquals(allocation.transportCost(), result.totalCost(), 1e-9);
     }
 
     @Test
@@ -112,7 +115,7 @@ class BaselineStrategyTest {
     // --- Small helpers, so the tests read like the scenario they describe ---
 
     private static AllocationInput input(List<OrderDemand> orders, List<StockEntry> stock) {
-        return new AllocationInput(orders, List.of(VIENNA, LINZ), stock, RATE);
+        return new AllocationInput(orders, List.of(VIENNA, LINZ), stock, RATES);
     }
 
     private static OrderDemand order(long orderId, OrderLine... lines) {

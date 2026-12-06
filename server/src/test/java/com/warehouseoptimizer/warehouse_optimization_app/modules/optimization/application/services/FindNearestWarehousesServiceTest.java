@@ -62,5 +62,8 @@ class FindNearestWarehousesServiceTest {
         @Override public Optional<Store> findById(Long id) {
             return store != null && store.id().equals(id) ? Optional.of(store) : Optional.empty();
         }
+        @Override public void deleteById(Long id) {
+            throw new UnsupportedOperationException("Not needed in this test");
+        }
     }
 }

@@ -2,6 +2,8 @@ package com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.infr
 
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.application.ports.out.StoreRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domain.Store;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domain.StoreInUseException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -31,5 +33,16 @@ public class StoreRepositoryAdapter implements StoreRepository {
     @Override
     public Optional<Store> findById(Long id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        try {
+            // Flush right away so a foreign key violation (orders still pointing at the store) surfaces here
+            repository.deleteById(id);
+            repository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new StoreInUseException(id);
+        }
     }
 }

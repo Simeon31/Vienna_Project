@@ -8,6 +8,8 @@ public record OptimizationPlan(
         String strategy,
         double baselineCost,
         double optimizedCost,
+        double costPerKm,
+        double costPerTonneKm,
         List<PlannedAssignment> assignments,
         List<PlannedUnmet> unmetOrders) {
 
@@ -22,6 +24,9 @@ public record OptimizationPlan(
             Long warehouseId,
             String warehouseName,
             double distanceKm,
+            double weightKg,
+            double distanceCost,
+            double weightCost,
             double transportCost) {
     }
 

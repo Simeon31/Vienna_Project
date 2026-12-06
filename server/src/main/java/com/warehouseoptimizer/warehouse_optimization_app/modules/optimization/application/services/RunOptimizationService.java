@@ -13,6 +13,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.do
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationResult;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationStrategy;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.BaselineStrategy;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.TransportRates;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -30,14 +31,15 @@ public class RunOptimizationService implements RunOptimizationUseCase {
     private static final DateTimeFormatter RUN_ID_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final WaveDataProvider waveData;
-    private final double costPerTonneKm;
+    private final TransportRates rates;
     private final AllocationStrategy baseline = new BaselineStrategy();
 
     public RunOptimizationService(
             WaveDataProvider waveData,
+            @Value("${app.optimization.cost-per-km:0.20}") double costPerKm,
             @Value("${app.optimization.cost-per-tonne-km:0.10}") double costPerTonneKm) {
         this.waveData = waveData;
-        this.costPerTonneKm = costPerTonneKm;
+        this.rates = new TransportRates(costPerKm, costPerTonneKm);
     }
 
     @Override
@@ -57,7 +59,7 @@ public class RunOptimizationService implements RunOptimizationUseCase {
                 : waveData.availableStock(productIds, warehouseIds);
 
         AllocationInput input = new AllocationInput(
-                orders.stream().map(WaveOrder::demand).toList(), warehouses, stock, costPerTonneKm);
+                orders.stream().map(WaveOrder::demand).toList(), warehouses, stock, rates);
         AllocationResult result = baseline.allocate(input);
 
         return toPlan(result, orders, warehouses);
@@ -65,8 +67,7 @@ public class RunOptimizationService implements RunOptimizationUseCase {
 
     private OptimizationPlan toPlan(AllocationResult result, List<WaveOrder> orders, List<WarehouseSite> warehouses) {
         Map<Long, String> storeNameByOrder = orders.stream()
-                .collect(Collectors.toMap(order -> order.demand().orderId(), WaveOrder::storeName));
-        Map<Long, WarehouseSite> warehouseById = warehouses.stream()
+                .collect(Collectors.toMap(order -> order.demand().orderId(), WaveOrder::storeName));        Map<Long, WarehouseSite> warehouseById = warehouses.stream()
                 .collect(Collectors.toMap(WarehouseSite::warehouseId, Function.identity()));
 
         List<PlannedAssignment> assignments = result.allocations().stream()
@@ -76,6 +77,9 @@ public class RunOptimizationService implements RunOptimizationUseCase {
                         allocation.warehouseId(),
                         warehouseById.get(allocation.warehouseId()).name(),
                         allocation.distanceKm(),
+                        allocation.weightKg(),
+                        allocation.distanceCost(),
+                        allocation.weightCost(),
                         allocation.transportCost()))
                 .toList();
 
@@ -88,6 +92,6 @@ public class RunOptimizationService implements RunOptimizationUseCase {
         double cost = result.totalCost();
         String runId = "RUN-" + LocalDateTime.now().format(RUN_ID_FORMAT);
 
-        return new OptimizationPlan(runId, result.strategy(), cost, cost, assignments, unmet);
+        return new OptimizationPlan(runId, result.strategy(), cost, cost, rates.costPerKm(), rates.costPerTonneKm(), assignments, unmet);
     }
 }

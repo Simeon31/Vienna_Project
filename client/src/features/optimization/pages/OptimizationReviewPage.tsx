@@ -187,7 +187,13 @@ export default function OptimizationReviewPage() {
                     <p className={styles.message}>No order in this wave can be supplied.</p>
                 )}
 
-                {run && run.assignments.length > 0 && <AssignmentTable assignments={run.assignments} />}
+                {run && run.assignments.length > 0 && (
+                    <AssignmentTable
+                        assignments={run.assignments}
+                        costPerKm={run.costPerKm}
+                        costPerTonneKm={run.costPerTonneKm}
+                    />
+                )}
             </Card>
 
             {run && unmetCount > 0 && (

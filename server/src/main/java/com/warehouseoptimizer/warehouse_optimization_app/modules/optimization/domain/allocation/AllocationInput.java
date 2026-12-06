@@ -7,14 +7,14 @@ public record AllocationInput(
         List<OrderDemand> orders,
         List<WarehouseSite> warehouses,
         List<StockEntry> stock,
-        double costPerTonneKm) {
+        TransportRates rates) {
 
     public AllocationInput {
         orders = List.copyOf(orders);
         warehouses = List.copyOf(warehouses);
         stock = List.copyOf(stock);
-        if (costPerTonneKm < 0) {
-            throw new IllegalArgumentException("Cost per tonne-km must not be negative");
+        if (rates == null) {
+            throw new IllegalArgumentException("Transport rates are required");
         }
     }
 

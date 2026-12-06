@@ -12,4 +12,7 @@ public interface StoreRepository {
     List<Store> findAll();
 
     Optional<Store> findById(Long id);
+
+    /** Throws StoreInUseException if other records, such as orders, still refer to the store. */
+    void deleteById(Long id);
 }

@@ -8,6 +8,13 @@ export interface Assignment {
     warehouseId: number;
     warehouseName: string;
     distanceKm: number;
+    /** Total weight of the order in kg. */
+    weightKg: number;
+    /** Distance × cost per km, paid whatever the load. */
+    distanceCost: number;
+    /** Distance × weight in tonnes × cost per tonne-km. */
+    weightCost: number;
+    /** Distance cost plus weight cost. */
     transportCost: number;
 }
 
@@ -24,6 +31,9 @@ export interface OptimizationRun {
     strategy: 'BASELINE' | 'MILP';
     baselineCost: number;
     optimizedCost: number;
+    /** Rates the transport costs were calculated with, in euros per km and per tonne-km. */
+    costPerKm: number;
+    costPerTonneKm: number;
     status: RunStatus;
     decidedAt: string | null;
     rejectionReason: string | null;
