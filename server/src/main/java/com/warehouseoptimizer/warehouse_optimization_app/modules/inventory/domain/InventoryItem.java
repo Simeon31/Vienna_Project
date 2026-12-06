@@ -3,21 +3,25 @@ package com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.doma
 public final class InventoryItem {
 
     private final Long productId;
-    private final String warehouseId;
+    private final Long warehouseId;
     private final Demand demand;
     private final StockLevel stock;
 
-    public InventoryItem(Long productId, String warehouseId, Float demandInUnits, int onHand, int reserved) {
-        if (productId == null || warehouseId == null || warehouseId.isBlank()) {
-            throw new IllegalArgumentException("Product ID and warehouse ID are required");
+    public InventoryItem(Long productId, Long warehouseId,
+                         Float demandInUnits, int onHand, int reserved) {
+
+        if (productId == null || warehouseId == null) {
+            throw new IllegalArgumentException(
+                    "Product ID and warehouse ID are required");
         }
+
         this.productId = productId;
         this.warehouseId = warehouseId;
         this.demand = new Demand(demandInUnits);
         this.stock = new StockLevel(onHand, reserved);
     }
 
-    public String warehouseId() {
+    public Long warehouseId() {
         return warehouseId;
     }
 
