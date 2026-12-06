@@ -5,4 +5,8 @@ import java.util.List;
 public interface UserPermissionRepository {
 
     void replacePermissions(Integer userId, List<Integer> permissionIds);
+<<<<<<< HEAD
+=======
+    List<String> findPermissionNames(Integer userId);
+>>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
 }

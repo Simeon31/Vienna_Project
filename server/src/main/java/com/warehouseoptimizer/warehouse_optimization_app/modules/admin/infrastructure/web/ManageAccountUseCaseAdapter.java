@@ -8,6 +8,10 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastru
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web.dto.EditAccountRequest;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.in.AssignPermissionsUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web.dto.AssignPermissionsRequest;
+<<<<<<< HEAD
+=======
+import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web.dto.ChangePasswordRequest;
+>>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +20,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/admin/accounts")
+@RequestMapping("/api/admin/accounts")
 public class ManageAccountUseCaseAdapter {
     private final ManageAccountUseCase manageAccountUseCase;
     private final AssignPermissionsUseCase assignPermissionsUseCase;
@@ -42,6 +46,16 @@ public class ManageAccountUseCaseAdapter {
                 .map(AccountResponse::fromDomain)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(accounts);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AccountResponse> getAccount(@PathVariable Integer id) {
+        return ResponseEntity.ok(AccountResponse.fromDomain(manageAccountUseCase.getAccount(id)));
+    }
+
+    @GetMapping("/{id}/permissions")
+    public ResponseEntity<List<String>> getPermissions(@PathVariable Integer id) {
+        return ResponseEntity.ok(assignPermissionsUseCase.getPermissions(id));
     }
 
     @PutMapping("/{id}")
@@ -72,6 +86,19 @@ public class ManageAccountUseCaseAdapter {
         return ResponseEntity.ok(AccountResponse.fromDomain(account));
     }
 
+<<<<<<< HEAD
+=======
+    @PutMapping("/{id}/password")
+    public ResponseEntity<Void> changePassword(
+            @PathVariable Integer id,
+            @RequestBody ChangePasswordRequest request) {
+
+        manageAccountUseCase.changePassword(id, request.password());
+
+        return ResponseEntity.noContent().build();
+    }
+
+>>>>>>> 3d9abfa98ca21c41937c26d1569e9f61e5b306ac
     @PutMapping("/{id}/permissions")
     public ResponseEntity<Void> assignPermissions(
             @PathVariable Integer id,
