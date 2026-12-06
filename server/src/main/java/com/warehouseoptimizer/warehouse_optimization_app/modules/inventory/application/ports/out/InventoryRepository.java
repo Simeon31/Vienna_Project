@@ -2,9 +2,13 @@ package com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.appl
 
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domain.InventoryItem;
 
+import java.util.List;
 import java.util.Optional;
 
-/** Output port: the storage capability needed by the use case. */
 public interface InventoryRepository {
-    Optional<InventoryItem> findByProductIdAndWarehouseId(Long productId, String warehouseId);
+
+    Optional<InventoryItem> findByProductIdAndWarehouseId(
+            Long productId, Long warehouseId);
+
+    List<InventoryItem> findByWarehouseId(Long warehouseId);
 }
